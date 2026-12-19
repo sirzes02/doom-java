@@ -12,7 +12,7 @@ Small files with no dependencies. At the end: the arithmetic of the whole game.
 - [ ] `doomtype.h`: `byte`, `boolean`, `MAXINT`: read only, Java's own types replace it
 - [x] `m_random` → `doom.math.Random`: the 256-value random table
 - [x] `m_bbox` → `doom.math.BoundingBox`
-- [ ] `tables` → `doom.math.Angle`, `doom.math.Tables`: angles and sine, tangent tables
+- [x] `tables` → `doom.math.Angle`, `doom.math.Tables`: angles and sine, tangent tables
 - [ ] `m_argv` → `doom.app.Arguments`
 - [ ] `m_swap` → `doom.wad.ByteOrder`: little-endian data
 
