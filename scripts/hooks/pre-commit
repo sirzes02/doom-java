@@ -1,0 +1,26 @@
+#!/bin/sh
+# Formats the staged Java files with Spotless (palantir-java-format) and stages the result.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+IFS='
+'
+set -f
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM -- '*.java')"
+[ -z "$STAGED_FILES" ] && { echo "ℹ️  No staged Java files."; exit 0; }
+
+PARTIAL_FILES="$(git diff --name-only -- $STAGED_FILES)"
+if [ -n "$PARTIAL_FILES" ]; then
+    echo "❌ Files with staged and unstaged changes:"
+    echo "$PARTIAL_FILES" | sed 's/^/   - /'
+    exit 1
+fi
+
+echo "🎨 Spotless on staged files..."
+# spotlessIdeHook formats a single file, so only the staged ones change
+for FILE in $STAGED_FILES; do
+    ./gradlew --quiet spotlessApply -PspotlessIdeHook="$PWD/$FILE"
+done
+git add -- $STAGED_FILES
+echo "✅ Spotless passed."

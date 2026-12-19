@@ -1,0 +1,29 @@
+# Build output: Gradle writes everything to build/ and keeps its own cache in .gradle/
+/build/
+/.gradle/
+/.kotlin/
+
+# id Software's original source, only to read it: scripts/setup.sh downloads it
+/reference/
+
+# Game data: the WADs of Doom are copyrighted and never go in the repository
+/wads/
+*.wad
+*.WAD
+
+# Editors: only the shared recommendations, settings, tasks and debug configurations are versioned
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
+*.iml
+/bin/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Operating systems
+.DS_Store

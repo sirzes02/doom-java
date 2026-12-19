@@ -1,0 +1,22 @@
+# Keeps the GitHub Actions and the Gradle dependencies (gradle/libs.versions.toml) up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"] # one pull request for all the actions, not one per action
+    commit-message:
+      prefix: ci # matches the commit-msg hook: "ci: bump ..."
+
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]
+    commit-message:
+      prefix: build

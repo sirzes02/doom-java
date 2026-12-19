@@ -1,0 +1,75 @@
+name: Tests
+
+# A change that only touches documentation builds nothing
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+
+# A new push to the same branch or pull request cancels the run that is still going: only the last one matters
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Two jobs, each with a reason of its own; every compile turns warnings (javac lint and Error Prone) into errors:
+#   lint    formatting only, without compiling: the quickest to fail
+#   check   compile, tests and the coverage minimum, with the HTML report as an artifact
+# Java has no sanitizer job: the JVM already checks array bounds and null references, and int overflow wraps.
+jobs:
+  lint:
+    name: Lint (Spotless)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25" # also in gradle/libs.versions.toml
+
+      # Caches Gradle's downloads and checks that gradle-wrapper.jar is an official one
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+
+  check:
+    name: Build, tests and coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and test
+        run: ./gradlew check -PwarningsAsErrors
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-and-coverage-reports
+          path: |
+            build/reports/tests/test
+            build/reports/jacoco/test/html

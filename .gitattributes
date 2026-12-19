@@ -1,0 +1,15 @@
+# Line endings: the repository always stores LF, and checkouts use LF on every OS. Matches .editorconfig.
+* text=auto eol=lf
+
+# Must never get CRLF: the shell stops with "bad interpreter" on "#!/bin/sh\r"
+*.sh text eol=lf
+gradlew text eol=lf
+scripts/hooks/* text eol=lf
+
+# Windows batch file of the Gradle wrapper
+*.bat text eol=crlf
+
+# Binary files: no line-ending conversion and no text diffs
+*.jar binary
+*.wad binary
+*.png binary

@@ -1,0 +1,11 @@
+{
+    // The project is imported from build.gradle.kts with the Gradle wrapper, so VS Code uses the same JDK and versions
+    "java.import.gradle.wrapper.enabled": true,
+    "java.configuration.updateBuildConfiguration": "automatic",
+    // Formatting belongs to Spotless (./gradlew spotlessApply, and the pre-commit hook): the editor does not reformat
+    "editor.formatOnSave": false,
+    "[java]": {
+        "editor.rulers": [120],
+        "editor.tabSize": 4
+    }
+}

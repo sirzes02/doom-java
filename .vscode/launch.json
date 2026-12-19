@@ -1,0 +1,16 @@
+{
+    // Run and Debug (F5), with the Java debugger extension (recommended in extensions.json).
+    // Tests are debugged from the Testing view or the "Debug Test" link above each @Test.
+    // No "projectName": VS Code names the project after the folder of each clone, and there is only one.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug doom",
+            "type": "java",
+            "request": "launch",
+            "mainClass": "doom.Main",
+            "cwd": "${workspaceFolder}",
+            "args": ""
+        }
+    ]
+}
