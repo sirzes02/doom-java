@@ -8,9 +8,9 @@ we reach them.
 
 Small files with no dependencies. At the end: the arithmetic of the whole game.
 
-- [ ] `m_fixed` → `doom.math.Fixed`: 16.16 fixed-point numbers
+- [x] `m_fixed` → `doom.math.Fixed`: 16.16 fixed-point numbers
 - [ ] `doomtype.h`: `byte`, `boolean`, `MAXINT`: read only, Java's own types replace it
-- [ ] `m_random` → `doom.math.Random`: the 256-value random table
+- [x] `m_random` → `doom.math.Random`: the 256-value random table
 - [ ] `m_bbox` → `doom.math.BoundingBox`
 - [ ] `tables` → `doom.math.Angle`, `doom.math.Tables`: angles and sine, tangent tables
 - [ ] `m_argv` → `doom.app.Arguments`
