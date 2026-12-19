@@ -67,7 +67,8 @@ tasks.test {
 spotless {
     java {
         target("src/**/*.java")
-        palantirJavaFormat(libs.versions.palantirJavaFormat.get())
+        // formatJavadoc: Javadoc is wrapped at 120 columns too, whatever wrapped it before (such as an editor at 80)
+        palantirJavaFormat(libs.versions.palantirJavaFormat.get()).formatJavadoc(true)
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

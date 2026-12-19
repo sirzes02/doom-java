@@ -10,7 +10,8 @@ tests. It is safe to run again. Gradle itself comes with the wrapper (`./gradlew
 
 VS Code suggests its extensions when you open the folder: **Language Support for Java** (completion and errors),
 **Debugger for Java** (`F5` debugs the game), **Test Runner for Java** (run or debug one test from the editor),
-**Gradle for Java** and **EditorConfig**. `Cmd+Shift+B` builds.
+**Gradle for Java**, **Run on Save** (formats each Java file with Spotless when you save it) and **EditorConfig**.
+`Cmd+Shift+B` builds; *Tasks: Run Task* → *Format this file* formats without saving.
 
 ## Porting a file
 

@@ -23,7 +23,14 @@
             "problemMatcher": []
         },
         {
-            "label": "Format",
+            "label": "Format this file",
+            "type": "shell",
+            "command": "./gradlew --quiet spotlessApply -PspotlessIdeHook=\"${file}\"",
+            "presentation": { "reveal": "silent" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Format all",
             "type": "shell",
             "command": "./gradlew spotlessApply",
             "problemMatcher": []

@@ -2,8 +2,24 @@
     // The project is imported from build.gradle.kts with the Gradle wrapper, so VS Code uses the same JDK and versions
     "java.import.gradle.wrapper.enabled": true,
     "java.configuration.updateBuildConfiguration": "automatic",
-    // Formatting belongs to Spotless (./gradlew spotlessApply, and the pre-commit hook): the editor does not reformat
+    // Formatting belongs to Spotless (./gradlew spotlessApply, and the pre-commit hook). The Java extension's own
+    // formatter (Eclipse) disagrees with palantir-java-format, so it never runs: not on save, not while typing.
     "editor.formatOnSave": false,
+    "java.format.enabled": false,
+    "java.format.onType.enabled": false,
+    // Imports as palantir-java-format sorts them: static ones first, then all the others in one block, no blank lines
+    "java.completion.importOrder": ["#", ""],
+    "java.saveActions.organizeImports": false,
+    // Format on save with Spotless instead, one file at a time (~0.5 s with the Gradle daemon running).
+    // Needs the Run on Save extension (emeraldwalk.runonsave, recommended in extensions.json).
+    "emeraldwalk.runonsave": {
+        "commands": [
+            {
+                "match": "\\.java$",
+                "cmd": "cd \"${workspaceFolder}\" && ./gradlew --quiet spotlessApply -PspotlessIdeHook=\"${file}\""
+            }
+        ]
+    },
     "[java]": {
         "editor.rulers": [120],
         "editor.tabSize": 4
