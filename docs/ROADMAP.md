@@ -9,12 +9,12 @@ we reach them.
 Small files with no dependencies. At the end: the arithmetic of the whole game.
 
 - [x] `m_fixed` → `doom.math.Fixed`: 16.16 fixed-point numbers
-- [ ] `doomtype.h`: `byte`, `boolean`, `MAXINT`: read only, Java's own types replace it
+- [x] `doomtype.h`: `byte`, `boolean`, `MAXINT`: read only, Java's own types replace it
 - [x] `m_random` → `doom.math.Random`: the 256-value random table
 - [x] `m_bbox` → `doom.math.BoundingBox`
 - [x] `tables` → `doom.math.Angle`, `doom.math.Tables`: angles and sine, tangent tables
-- [ ] `m_argv` → `doom.app.Arguments`
-- [ ] `m_swap` → `doom.wad.ByteOrder`: little-endian data
+- [x] `m_argv` → `doom.app.Arguments`
+- [x] `m_swap`: read only, `java.nio.ByteBuffer` with `ByteOrder.LITTLE_ENDIAN` replaces it
 
 ## Phase 2: the WAD file
 
