@@ -18,6 +18,8 @@ import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.Sector;
 import doom.render.Camera;
+import doom.render.Texture;
+import doom.render.Textures;
 import doom.render.View;
 import doom.render.Walls;
 import doom.video.Palette;
@@ -59,6 +61,7 @@ public final class Main {
             WadFile wad = WadFile.open(path);
             Optional<String> map = arguments.valueAfter("-map");
             Optional<String> patch = arguments.valueAfter("-patch");
+            Optional<String> texture = arguments.valueAfter("-texture");
 
             if (arguments.has("-lumps")) {
                 listLump(wad);
@@ -71,6 +74,8 @@ public final class Main {
 
                 if (patch.isPresent()) {
                     writePpm(patch.get(), drawPatch(wad, patch.get()), palette);
+                } else if (texture.isPresent()) {
+                    writePpm(texture.get(), drawTexture(wad, texture.get()), palette);
                 } else {
                     run(wad, palette);
                 }
@@ -194,6 +199,25 @@ public final class Main {
                 (Screen.WIDTH - header.width()) / 2 + header.left(),
                 (Screen.HEIGHT - header.height()) / 2 + header.top(),
                 patch);
+
+        return screen;
+    }
+
+    /**
+     * A screen with a texture repeated along its top, as on a wall: all the rows the game can read, also the ones under
+     * a short texture.
+     */
+    private static Screen drawTexture(WadFile wad, String name) {
+        Texture texture = new Textures(wad)
+                .find(name)
+                .orElseThrow(() -> new IllegalArgumentException("no texture to draw: " + name));
+        Screen screen = new Screen();
+
+        for (int x = 0; x < Screen.WIDTH; x++) {
+            for (int y = 0; y < Texture.ROWS; y++) {
+                screen.fillColumn(x, y, y, texture.pixel(x, y));
+            }
+        }
 
         return screen;
     }

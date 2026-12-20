@@ -1,0 +1,104 @@
+package doom.testsupport;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/** WADs with patches and textures made of letters: each pixel is the code of a letter. */
+public final class TextureWad {
+
+    private TextureWad() {}
+
+    /** A patch where each text is a column, from top to bottom: a single post of up to 254 pixels. */
+    public static byte[] patch(String... columns) {
+        int width = columns.length;
+        int postsSize = 0;
+
+        for (String column : columns) {
+            postsSize += column.length() + 5;
+        }
+
+        ByteBuffer patch = ByteBuffer.allocate(8 + 4 * width + postsSize).order(ByteOrder.LITTLE_ENDIAN);
+        patch.putShort((short) width)
+                .putShort((short) columns[0].length())
+                .putShort((short) 0)
+                .putShort((short) 0);
+        int post = 8 + 4 * width;
+
+        for (String column : columns) {
+            patch.putInt(post);
+            post += column.length() + 5;
+        }
+
+        for (String column : columns) {
+            // Its row, its length, an unused byte, the pixels, another unused byte, and the end of the column
+            patch.put((byte) 0).put((byte) column.length()).put((byte) 0);
+            patch.put(column.getBytes(StandardCharsets.US_ASCII));
+            patch.put((byte) 0).put((byte) 0xff);
+        }
+
+        return patch.array();
+    }
+
+    /** mappatch_t: the number of a patch in PNAMES and where it goes in a texture. */
+    public static byte[] place(int patch, int left, int top) {
+        ByteBuffer place = ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN);
+        place.putShort((short) left).putShort((short) top).putShort((short) patch);
+        place.putShort((short) 0).putShort((short) 0);
+        return place.array();
+    }
+
+    /** maptexture_t: a texture as it is in TEXTURE1. */
+    public static byte[] texture(String name, int width, int height, byte[]... places) {
+        ByteBuffer texture = ByteBuffer.allocate(22 + 10 * places.length).order(ByteOrder.LITTLE_ENDIAN);
+        texture.put(name(name)).putInt(0).putShort((short) width).putShort((short) height);
+        texture.putInt(0).putShort((short) places.length);
+
+        for (byte[] place : places) {
+            texture.put(place);
+        }
+
+        return texture.array();
+    }
+
+    /** A WAD with these patches, called P0, P1..., listed in PNAMES, and these textures in TEXTURE1. */
+    public static byte[] wad(List<byte[]> patches, List<byte[]> textures) {
+        ByteBuffer names = ByteBuffer.allocate(4 + 8 * patches.size()).order(ByteOrder.LITTLE_ENDIAN);
+        names.putInt(patches.size());
+
+        for (int i = 0; i < patches.size(); i++) {
+            names.put(name("P" + i));
+        }
+
+        int definitionsSize =
+                textures.stream().mapToInt(texture -> texture.length).sum();
+        ByteBuffer directory =
+                ByteBuffer.allocate(4 + 4 * textures.size() + definitionsSize).order(ByteOrder.LITTLE_ENDIAN);
+        directory.putInt(textures.size());
+        int definition = 4 + 4 * textures.size();
+
+        for (byte[] texture : textures) {
+            directory.putInt(definition);
+            definition += texture.length;
+        }
+
+        textures.forEach(directory::put);
+
+        WadBuilder wad = new WadBuilder().lump("PNAMES", names.array()).lump("TEXTURE1", directory.array());
+
+        for (int i = 0; i < patches.size(); i++) {
+            wad.lump("P" + i, patches.get(i));
+        }
+
+        return wad.build();
+    }
+
+    /** 8 letters, filled with zeros. */
+    private static byte[] name(String text) {
+        byte[] name = new byte[8];
+        byte[] letters = text.getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(letters, 0, name, 0, letters.length);
+        return name;
+    }
+}

@@ -160,7 +160,7 @@ public final class MapFormat {
     }
 
     /** A name of up to 8 characters: a shorter one is filled with zeros. */
-    private static String readName(ByteBuffer data, int offset) {
+    public static String readName(ByteBuffer data, int offset) {
         StringBuilder name = new StringBuilder();
 
         for (int i = 0; i < NAME_SIZE; i++) {
