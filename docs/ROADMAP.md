@@ -28,7 +28,7 @@ At the end: a program that lists the contents of `doom1.wad`.
 
 At the end: the title screen saved as an image file.
 
-- [ ] `v_video` → `doom.video.Screen`: the 320x200 screen and patches
+- [x] `v_video` → `doom.video.Screen`: the 320x200 screen and patches
 - [ ] `doomdef`, `doomstat`: split between the files that use each part
 
 ## Phase 4: window and input

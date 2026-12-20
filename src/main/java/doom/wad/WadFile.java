@@ -95,6 +95,12 @@ public final class WadFile {
         return OptionalInt.empty();
     }
 
+    /** The contents of the last lump with that name (W_CacheLumpName). IllegalArgumentException if there is none. */
+    public ByteBuffer data(String name) {
+        int index = find(name).orElseThrow(() -> new IllegalArgumentException("lump not found: " + name));
+        return data(lumps.get(index));
+    }
+
     /** The contents of a lump (W_CacheLumpNum): a read-only, little-endian view of the file, not a copy. */
     public ByteBuffer data(Lump lump) {
         // slice() always starts in big-endian order, whatever the original buffer had

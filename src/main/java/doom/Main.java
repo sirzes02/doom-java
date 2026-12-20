@@ -2,7 +2,11 @@ package doom;
 
 import doom.app.Arguments;
 import doom.app.MapSvg;
+import doom.app.ScreenPpm;
 import doom.app.Version;
+import doom.video.Palette;
+import doom.video.PatchHeader;
+import doom.video.Screen;
 import doom.wad.Lump;
 import doom.wad.MapFormat;
 import doom.wad.MapLineDef;
@@ -10,6 +14,7 @@ import doom.wad.MapLump;
 import doom.wad.MapVertex;
 import doom.wad.WadFile;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -31,9 +36,13 @@ public final class Main {
         try {
             WadFile wad = WadFile.open(path);
             Optional<String> map = arguments.valueAfter("-map");
+            Optional<String> patch = arguments.valueAfter("-patch");
 
             if (map.isPresent()) {
                 drawMap(wad, map.get());
+            } else if (patch.isPresent()) {
+                int palette = Integer.parseInt(arguments.valueAfter("-palette").orElse("0"));
+                drawPatch(wad, patch.get(), palette);
             } else {
                 listLump(wad);
             }
@@ -60,5 +69,21 @@ public final class Main {
         Files.createDirectories(svg.getParent());
         Files.writeString(svg, MapSvg.draw(vertexes, lines));
         System.out.printf("%d vertexes, %d lines: %s%n", vertexes.size(), lines.size(), svg);
+    }
+
+    /** Draws a picture of the WAD in the middle of the screen, in build/NAME.ppm. */
+    private static void drawPatch(WadFile wad, String name, int paletteIndex) throws IOException {
+        ByteBuffer patch = wad.data(name);
+        PatchHeader header = PatchHeader.read(patch);
+        Screen screen = new Screen();
+        screen.drawPatch(
+                (Screen.WIDTH - header.width()) / 2 + header.left(),
+                (Screen.HEIGHT - header.height()) / 2 + header.top(),
+                patch);
+        Palette palette = Palette.read(wad.data("PLAYPAL"), paletteIndex);
+        Path ppm = Path.of("build", name.toUpperCase(Locale.ROOT) + ".ppm");
+        Files.createDirectories(ppm.getParent());
+        Files.write(ppm, ScreenPpm.write(screen, palette));
+        System.out.println(ppm);
     }
 }

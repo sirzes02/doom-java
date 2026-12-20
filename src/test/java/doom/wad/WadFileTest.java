@@ -58,6 +58,14 @@ class WadFileTest {
     }
 
     @Test
+    void givesTheContentsOfALumpByName() {
+        WadFile wad = new WadFile(
+                new WadBuilder().lump("PLAYPAL", "old").lump("PLAYPAL", "new").build());
+        assertEquals('n', wad.data("playpal").get(0));
+        assertThrows(IllegalArgumentException.class, () -> wad.data("COLORMAP"));
+    }
+
+    @Test
     void onlyTheFirst8LettersOfANameCount() {
         WadFile wad = new WadFile(
                 new WadBuilder().lump("SKY1", "").lump("VERTEXES", "").build());
