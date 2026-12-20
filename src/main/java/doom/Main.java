@@ -5,12 +5,15 @@ import doom.app.Event;
 import doom.app.ImpWalk;
 import doom.app.Keyboard;
 import doom.app.Keys;
+import doom.app.MapArea;
 import doom.app.MapSvg;
 import doom.app.ScreenPpm;
 import doom.app.TicCounter;
 import doom.app.Version;
+import doom.math.Fixed;
 import doom.platform.SystemClock;
 import doom.platform.Window;
+import doom.render.Bsp;
 import doom.video.Palette;
 import doom.video.PatchHeader;
 import doom.video.Screen;
@@ -18,6 +21,9 @@ import doom.wad.Lump;
 import doom.wad.MapFormat;
 import doom.wad.MapLineDef;
 import doom.wad.MapLump;
+import doom.wad.MapSeg;
+import doom.wad.MapSubSector;
+import doom.wad.MapThing;
 import doom.wad.MapVertex;
 import doom.wad.WadFile;
 import java.io.IOException;
@@ -126,14 +132,26 @@ public final class Main {
         }
     }
 
-    /** Draws a map in build/MAP.svg, a folder git ignores: maps are id Software's. */
+    /** Draws a map in build/MAP.svg, with its subsectors from near to far from the player. Maps are id Software's. */
     private static void drawMap(WadFile wad, String map) throws IOException {
         List<MapVertex> vertexes = MapFormat.readVertexes(MapFormat.findLump(wad, map, MapLump.VERTEXES));
         List<MapLineDef> lines = MapFormat.readLineDefs(MapFormat.findLump(wad, map, MapLump.LINEDEFS));
+        List<MapSeg> segs = MapFormat.readSegs(MapFormat.findLump(wad, map, MapLump.SEGS));
+        List<MapSubSector> subSectors = MapFormat.readSubSectors(MapFormat.findLump(wad, map, MapLump.SSECTORS));
+        List<MapThing> things = MapFormat.readThings(MapFormat.findLump(wad, map, MapLump.THINGS));
+        Bsp bsp = new Bsp(MapFormat.readNodes(MapFormat.findLump(wad, map, MapLump.NODES)));
+
+        MapThing player = things.stream()
+                .filter(thing -> thing.type() == MapThing.PLAYER1_START)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("the map has no place for the player"));
+        List<Integer> order = bsp.nearToFar(Fixed.fromInt(player.x()), Fixed.fromInt(player.y()));
+        List<MapArea> areas = MapSvg.colorSubSectors(vertexes, segs, subSectors, order);
+
         Path svg = Path.of("build", map.toUpperCase(Locale.ROOT) + ".svg");
         Files.createDirectories(svg.getParent());
-        Files.writeString(svg, MapSvg.draw(vertexes, lines));
-        System.out.printf("%d vertexes, %d lines: %s%n", vertexes.size(), lines.size(), svg);
+        Files.writeString(svg, MapSvg.draw(vertexes, lines, areas));
+        System.out.printf("%d subsectors seen from (%d, %d): %s%n", order.size(), player.x(), player.y(), svg);
     }
 
     /** A screen with a picture of the WAD in the middle. */

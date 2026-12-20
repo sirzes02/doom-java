@@ -48,7 +48,7 @@ At the end: walking through E1M1 in 3D, without collisions.
 - [ ] `r_data` → `doom.render.Textures`
 - [ ] `r_draw` → `doom.render.Draw`: columns and spans
 - [ ] `r_main` → `doom.render.View`
-- [ ] `r_bsp` → `doom.render.Bsp`
+- [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors is done; skipping what is out of view comes next
 - [ ] `r_segs` → `doom.render.Walls`
 - [ ] `r_plane`, `r_sky` → `doom.render.Planes`: floors, ceilings and sky
 - [ ] `r_things` → `doom.render.Sprites`

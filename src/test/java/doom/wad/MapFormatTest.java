@@ -23,6 +23,15 @@ class MapFormatTest {
         return data.flip();
     }
 
+    /** The shorts 0, 1, 2... so that the value of a field says where it is. */
+    private static ByteBuffer countingShorts(int count) {
+        ByteBuffer data = ByteBuffer.allocate(count * 2).order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < count; i++) {
+            data.putShort((short) i);
+        }
+        return data.flip();
+    }
+
     @Test
     void findLumpCountsFromTheNameOfTheMap() {
         WadFile wad = new WadFile(new WadBuilder()
@@ -61,5 +70,39 @@ class MapFormatTest {
     @Test
     void anIncompleteRecordAtTheEndIsIgnored() {
         assertEquals(List.of(new MapVertex(1, 2)), MapFormat.readVertexes(lump(1, 0, 2, 0, 3)));
+    }
+
+    @Test
+    void readThingsReadsEveryFieldOfAThing() {
+        assertEquals(
+                List.of(new MapThing(0, 1, 2, 3, 4), new MapThing(5, 6, 7, 8, 9)),
+                MapFormat.readThings(countingShorts(10)));
+    }
+
+    @Test
+    void readSegsReadsEveryFieldOfASeg() {
+        assertEquals(
+                List.of(new MapSeg(0, 1, 2, 3, 4, 5), new MapSeg(6, 7, 8, 9, 10, 11)),
+                MapFormat.readSegs(countingShorts(12)));
+    }
+
+    @Test
+    void readSubSectorsReadsHowManySegsAndTheFirstOne() {
+        assertEquals(
+                List.of(new MapSubSector(0, 1), new MapSubSector(2, 3)), MapFormat.readSubSectors(countingShorts(4)));
+    }
+
+    @Test
+    void readNodesReadsEveryFieldOfANode() {
+        List<MapNode> nodes = MapFormat.readNodes(countingShorts(28));
+        assertEquals(new MapNode(0, 1, 2, 3, new MapBox(4, 5, 6, 7), new MapBox(8, 9, 10, 11), 12, 13), nodes.get(0));
+        assertEquals(14, nodes.get(1).x());
+    }
+
+    @Test
+    void theChildrenOfANodeHaveNoSign() {
+        ByteBuffer data = countingShorts(14);
+        data.putShort(24, (short) 0x8001);
+        assertEquals(0x8001, MapFormat.readNodes(data).get(0).rightChild());
     }
 }

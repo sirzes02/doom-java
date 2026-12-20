@@ -5,18 +5,32 @@ package doom.wad;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
- * Reads the lumps of a map as they are stored. Every number is a little-endian short; like the original, all of them
- * are read with their sign, even vertex indexes, which only matters in maps with more than 32767 vertexes.
+ * Reads the lumps of a map as they are stored. Every number is a little-endian short read with its sign, like the
+ * original, even indexes, which only matters in maps with more than 32767 pieces. The children of a node are the
+ * exception: the original keeps them in an unsigned short.
  */
 public final class MapFormat {
+
+    /** sizeof(mapthing_t): five shorts. */
+    private static final int THING_SIZE = 10;
+
+    /** sizeof(maplinedef_t): seven shorts. */
+    private static final int LINEDEF_SIZE = 14;
 
     /** sizeof(mapvertex_t): x and y. */
     private static final int VERTEX_SIZE = 4;
 
-    /** sizeof(maplinedef_t): seven shorts. */
-    private static final int LINEDEF_SIZE = 14;
+    /** sizeof(mapseg_t): six shorts. */
+    private static final int SEG_SIZE = 12;
+
+    /** sizeof(mapsubsector_t): two shorts. */
+    private static final int SUBSECTOR_SIZE = 4;
+
+    /** sizeof(mapnode_t): four shorts, two boxes of four and two children. */
+    private static final int NODE_SIZE = 28;
 
     private MapFormat() {}
 
@@ -32,32 +46,90 @@ public final class MapFormat {
         return wad.data(wad.lumps().get(index));
     }
 
-    /** VERTEXES: a list of mapvertex_t. */
-    public static List<MapVertex> readVertexes(ByteBuffer data) {
-        List<MapVertex> vertexes = new ArrayList<>();
-
-        for (int offset = 0; offset + VERTEX_SIZE <= data.limit(); offset += VERTEX_SIZE) {
-            vertexes.add(new MapVertex(data.getShort(offset), data.getShort(offset + 2)));
-        }
-
-        return List.copyOf(vertexes);
+    /** THINGS: a list of mapthing_t. */
+    public static List<MapThing> readThings(ByteBuffer data) {
+        return readAll(
+                data,
+                THING_SIZE,
+                offset -> new MapThing(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        data.getShort(offset + 4),
+                        data.getShort(offset + 6),
+                        data.getShort(offset + 8)));
     }
 
     /** LINEDEFS: a list of maplinedef_t. */
     public static List<MapLineDef> readLineDefs(ByteBuffer data) {
-        List<MapLineDef> lines = new ArrayList<>();
+        return readAll(
+                data,
+                LINEDEF_SIZE,
+                offset -> new MapLineDef(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        data.getShort(offset + 4),
+                        data.getShort(offset + 6),
+                        data.getShort(offset + 8),
+                        data.getShort(offset + 10),
+                        data.getShort(offset + 12)));
+    }
 
-        for (int offset = 0; offset + LINEDEF_SIZE <= data.limit(); offset += LINEDEF_SIZE) {
-            lines.add(new MapLineDef(
-                    data.getShort(offset),
-                    data.getShort(offset + 2),
-                    data.getShort(offset + 4),
-                    data.getShort(offset + 6),
-                    data.getShort(offset + 8),
-                    data.getShort(offset + 10),
-                    data.getShort(offset + 12)));
+    /** VERTEXES: a list of mapvertex_t. */
+    public static List<MapVertex> readVertexes(ByteBuffer data) {
+        return readAll(data, VERTEX_SIZE, offset -> new MapVertex(data.getShort(offset), data.getShort(offset + 2)));
+    }
+
+    /** SEGS: a list of mapseg_t. */
+    public static List<MapSeg> readSegs(ByteBuffer data) {
+        return readAll(
+                data,
+                SEG_SIZE,
+                offset -> new MapSeg(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        data.getShort(offset + 4),
+                        data.getShort(offset + 6),
+                        data.getShort(offset + 8),
+                        data.getShort(offset + 10)));
+    }
+
+    /** SSECTORS: a list of mapsubsector_t. */
+    public static List<MapSubSector> readSubSectors(ByteBuffer data) {
+        return readAll(
+                data, SUBSECTOR_SIZE, offset -> new MapSubSector(data.getShort(offset), data.getShort(offset + 2)));
+    }
+
+    /** NODES: a list of mapnode_t. */
+    public static List<MapNode> readNodes(ByteBuffer data) {
+        return readAll(
+                data,
+                NODE_SIZE,
+                offset -> new MapNode(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        data.getShort(offset + 4),
+                        data.getShort(offset + 6),
+                        readBox(data, offset + 8),
+                        readBox(data, offset + 16),
+                        Short.toUnsignedInt(data.getShort(offset + 24)),
+                        Short.toUnsignedInt(data.getShort(offset + 26))));
+    }
+
+    /** bbox[i]: top, bottom, left and right, as in m_bbox.h. */
+    private static MapBox readBox(ByteBuffer data, int offset) {
+        return new MapBox(
+                data.getShort(offset), data.getShort(offset + 2), data.getShort(offset + 4), data.getShort(offset + 6));
+    }
+
+    /**
+     * Reads one record of {@code size} bytes after another, while a whole one fits. Bytes left at the end, too few for
+     * a record, are ignored, as the original did when it divided the size of the lump.
+     */
+    private static <T> List<T> readAll(ByteBuffer data, int size, IntFunction<T> readOne) {
+        List<T> records = new ArrayList<>();
+        for (int offset = 0; offset + size <= data.limit(); offset += size) {
+            records.add(readOne.apply(offset));
         }
-
-        return List.copyOf(lines);
+        return List.copyOf(records);
     }
 }
