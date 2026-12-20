@@ -29,6 +29,11 @@ public final class Screen {
         System.arraycopy(pixels, 0, destination, 0, pixels.length);
     }
 
+    /** Makes this screen a copy of another one, such as a background to draw over (V_CopyRect of a whole screen). */
+    public void copyFrom(Screen other) {
+        System.arraycopy(other.pixels, 0, pixels, 0, pixels.length);
+    }
+
     /**
      * Draws a patch over what there is (V_DrawPatch), with its origin at (x, y). One that does not fit entirely is
      * ignored, like in the original. IllegalArgumentException if the patch is damaged.

@@ -2,6 +2,7 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.platform;
 
+import doom.app.Event;
 import doom.video.Palette;
 import doom.video.Screen;
 import java.awt.Color;
@@ -12,18 +13,25 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
 import java.awt.image.IndexColorModel;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 
 /**
- * A window that shows a {@link Screen} with a {@link Palette}. Only this package knows the window is made with Swing.
+ * A window that shows a {@link Screen} with a {@link Palette} and turns what the player does into {@link Event}s. Only
+ * this package knows the window is made with Swing.
  */
 public final class Window {
 
@@ -39,21 +47,34 @@ public final class Window {
     private final JFrame frame = new JFrame();
     private final View view = new View();
 
+    /** Swing adds to it in its thread and the game takes from it in its own, so it is a queue made for that. */
+    private final Queue<Event> events = new ConcurrentLinkedQueue<>();
+
     private Window(String title) {
         frame.setTitle(title);
 
-        // Closing the window frees it; when there are no windows left, the program ends
-        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        frame.add(view);
+        // The game decides what closing the window means
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                events.add(Event.quit());
+            }
+        });
+        // Otherwise Swing keeps Tab to move between the parts of the window, and the game never gets it
+        frame.setFocusTraversalKeysEnabled(false);
         frame.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent event) {
-                // Until there is a menu to quit from
-                if (event.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                    frame.dispose();
-                }
+                KeyCodes.toKey(event.getKeyCode()).ifPresent(key -> events.add(Event.keyDown(key)));
+            }
+
+            @Override
+            public void keyReleased(KeyEvent event) {
+                KeyCodes.toKey(event.getKeyCode()).ifPresent(key -> events.add(Event.keyUp(key)));
             }
         });
+        frame.add(view);
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
@@ -75,6 +96,17 @@ public final class Window {
         return window.get();
     }
 
+    /** What the player did since the last call, oldest first. */
+    public List<Event> takeEvents() {
+        List<Event> taken = new ArrayList<>();
+
+        for (Event event = events.poll(); event != null; event = events.poll()) {
+            taken.add(event);
+        }
+
+        return taken;
+    }
+
     /** Uses the colors of a palette (I_SetPalette). */
     public void setPalette(Palette palette) {
         view.setPalette(palette);
@@ -85,6 +117,11 @@ public final class Window {
     public void show(Screen screen) {
         view.copy(screen);
         view.repaint();
+    }
+
+    /** Closes the window. When there are no windows left, Swing's thread ends, and with it the program. */
+    public void close() {
+        EventQueue.invokeLater(frame::dispose);
     }
 
     /** The inside of the window: the screen, stretched to 4:3 and as large as it fits, with black bars around it. */

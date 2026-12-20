@@ -94,4 +94,16 @@ class ScreenTest {
         assertEquals(7, pixels[20 * Screen.WIDTH + 10]);
         assertEquals(8, pixels[22 * Screen.WIDTH + 10]);
     }
+
+    @Test
+    void copiesAnotherScreen() {
+        Screen background = new Screen();
+        background.drawPatch(11, 20, patch(PATCH));
+        Screen screen = new Screen();
+        screen.copyFrom(background);
+        assertEquals(7, screen.pixel(10, 20));
+
+        screen.drawPatch(101, 20, patch(PATCH));
+        assertEquals(0, background.pixel(100, 20));
+    }
 }

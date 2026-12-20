@@ -1,9 +1,15 @@
 package doom;
 
 import doom.app.Arguments;
+import doom.app.Event;
+import doom.app.ImpWalk;
+import doom.app.Keyboard;
+import doom.app.Keys;
 import doom.app.MapSvg;
 import doom.app.ScreenPpm;
+import doom.app.TicCounter;
 import doom.app.Version;
+import doom.platform.SystemClock;
 import doom.platform.Window;
 import doom.video.Palette;
 import doom.video.PatchHeader;
@@ -51,14 +57,63 @@ public final class Main {
                 if (patch.isPresent()) {
                     writePpm(patch.get(), drawPatch(wad, patch.get()), palette);
                 } else {
-                    Window window = Window.open("DOOM");
-                    window.setPalette(palette);
-                    window.show(drawPatch(wad, "TITLEPIC"));
+                    run(wad, palette);
                 }
             }
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("Cannot read " + path + ": " + e);
             System.exit(1);
+        }
+    }
+
+    /** The title screen and, after Enter, an imp to walk with the arrows. Until Escape or the window is closed. */
+    private static void run(WadFile wad, Palette palette) {
+        Screen title = drawPatch(wad, "TITLEPIC");
+        Screen background = drawPatch(wad, "WIMAP0");
+        Screen screen = new Screen();
+        Window window = Window.open("DOOM");
+        window.setPalette(palette);
+        Keyboard keyboard = new Keyboard();
+        ImpWalk imp = new ImpWalk();
+        TicCounter tics = new TicCounter();
+        SystemClock clock = new SystemClock();
+        boolean onTitle = true;
+
+        while (true) {
+            for (Event event : window.takeEvents()) {
+                if (event.type() == Event.Type.QUIT || event.isKeyDown(Keys.ESCAPE)) {
+                    window.close();
+                    return;
+                }
+
+                if (event.isKeyDown(Keys.ENTER)) {
+                    onTitle = false;
+                }
+
+                keyboard.handle(event);
+            }
+
+            int ticsToRun = tics.advanceTo(clock.elapsed());
+
+            if (ticsToRun == 0) {
+                // Nothing has moved, so there is nothing new to show
+                clock.pause();
+                continue;
+            }
+
+            for (int i = 0; i < ticsToRun; i++) {
+                if (!onTitle) {
+                    imp.update(keyboard);
+                }
+            }
+
+            screen.copyFrom(onTitle ? title : background);
+
+            if (!onTitle) {
+                screen.drawPatch(imp.x(), imp.y(), wad.data(imp.sprite()));
+            }
+
+            window.show(screen);
         }
     }
 
