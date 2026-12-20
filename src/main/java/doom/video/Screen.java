@@ -34,6 +34,13 @@ public final class Screen {
         System.arraycopy(other.pixels, 0, pixels, 0, pixels.length);
     }
 
+    /** Paints the rows from top to bottom, both included, of a column. Nothing if top is below bottom. */
+    public void fillColumn(int x, int top, int bottom, int color) {
+        for (int y = top; y <= bottom; y++) {
+            pixels[y * WIDTH + x] = (byte) color;
+        }
+    }
+
     /**
      * Draws a patch over what there is (V_DrawPatch), with its origin at (x, y). One that does not fit entirely is
      * ignored, like in the original. IllegalArgumentException if the patch is damaged.

@@ -71,4 +71,10 @@ class TablesTest {
         // 0x10000000 << 3 is 0x80000000: negative as a signed int, but a huge unsigned number, so the slope saturates
         assertEquals(2048, Tables.slopeDiv(0x10000000, Fixed.fromInt(1)));
     }
+
+    @Test
+    void arcTangentReadsASlopeAlreadyDivided() {
+        assertEquals(0, Tables.arcTangent(0));
+        assertEquals(Angle.ANG45, Tables.arcTangent(Fixed.FRAC_UNIT));
+    }
 }

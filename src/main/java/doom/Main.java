@@ -2,7 +2,7 @@ package doom;
 
 import doom.app.Arguments;
 import doom.app.Event;
-import doom.app.ImpWalk;
+import doom.app.FreeWalk;
 import doom.app.Keyboard;
 import doom.app.Keys;
 import doom.app.MapArea;
@@ -10,12 +10,16 @@ import doom.app.MapSvg;
 import doom.app.ScreenPpm;
 import doom.app.TicCounter;
 import doom.app.Version;
+import doom.math.Angle;
 import doom.math.Fixed;
 import doom.platform.SystemClock;
 import doom.platform.Window;
 import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.Sector;
+import doom.render.Camera;
+import doom.render.View;
+import doom.render.Walls;
 import doom.video.Palette;
 import doom.video.PatchHeader;
 import doom.video.Screen;
@@ -38,6 +42,9 @@ import java.util.Optional;
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 public final class Main {
+
+    /** VIEWHEIGHT: the player's eyes are 41 units above the floor. */
+    private static final int VIEW_HEIGHT = Fixed.fromInt(41);
 
     private Main() {}
 
@@ -74,15 +81,20 @@ public final class Main {
         }
     }
 
-    /** The title screen and, after Enter, an imp to walk with the arrows. Until Escape or the window is closed. */
+    /** The title screen and, after Enter, a walk through E1M1 with the arrows. Until Escape or the window is closed. */
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
-        Screen background = drawPatch(wad, "WIMAP0");
+        Level level = MapLoader.load(wad, "E1M1");
+        MapThing start = playerStart(level);
+        // Things only look in 8 directions (P_SpawnPlayer)
+        FreeWalk walk =
+                new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), Angle.ANG45 * (start.angle() / 45));
         Screen screen = new Screen();
+        View view = new View();
+        Walls walls = new Walls(view, screen);
         Window window = Window.open("DOOM");
         window.setPalette(palette);
         Keyboard keyboard = new Keyboard();
-        ImpWalk imp = new ImpWalk();
         TicCounter tics = new TicCounter();
         SystemClock clock = new SystemClock();
         boolean onTitle = true;
@@ -111,18 +123,28 @@ public final class Main {
 
             for (int i = 0; i < ticsToRun; i++) {
                 if (!onTitle) {
-                    imp.update(keyboard);
+                    walk.update(keyboard);
                 }
             }
 
-            screen.copyFrom(onTitle ? title : background);
-
-            if (!onTitle) {
-                screen.drawPatch(imp.x(), imp.y(), wad.data(imp.sprite()));
+            if (onTitle) {
+                screen.copyFrom(title);
+            } else {
+                int floor = level.sectorAt(walk.x(), walk.y()).floorHeight();
+                view.setCamera(new Camera(walk.x(), walk.y(), floor + VIEW_HEIGHT, walk.angle()));
+                walls.draw(level);
             }
 
             window.show(screen);
         }
+    }
+
+    /** Where the first player starts. */
+    private static MapThing playerStart(Level level) {
+        return level.things().stream()
+                .filter(thing -> thing.type() == MapThing.PLAYER1_START)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("the map has no place for the player"));
     }
 
     private static void listLump(WadFile wad) {
@@ -137,10 +159,7 @@ public final class Main {
     /** Draws a map in build/MAP.svg, with its subsectors from near to far from the player. Maps are id Software's. */
     private static void drawMap(WadFile wad, String map) throws IOException {
         Level level = MapLoader.load(wad, map);
-        MapThing player = level.things().stream()
-                .filter(thing -> thing.type() == MapThing.PLAYER1_START)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("the map has no place for the player"));
+        MapThing player = playerStart(level);
         int x = Fixed.fromInt(player.x());
         int y = Fixed.fromInt(player.y());
 

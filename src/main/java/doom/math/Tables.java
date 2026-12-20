@@ -19,6 +19,9 @@ public class Tables {
     /** SLOPERANGE: the steps between a flat line and one at 45 degrees. */
     private static final int SLOPE_RANGE = 2048;
 
+    /** DBITS: from the 65536 steps of fixed point to the 2048 of the table. */
+    private static final int DBITS = Fixed.FRAC_BITS - 11;
+
     /** finesine: a turn and a quarter, so cosine can read a quarter turn ahead without going past the end. */
     private static final int[] FINE_SINE = load("finesine.txt", 5 * Angle.FINE_ANGLES / 4);
 
@@ -52,6 +55,14 @@ public class Tables {
      */
     public static int slopeToAngle(int rise, int run) {
         return TAN_TO_ANGLE[slopeDiv(rise, run)];
+    }
+
+    /**
+     * tantoangle read with a slope already divided, from 0 to 1 in fixed point, as R_PointToDist does. FixedDiv and
+     * SlopeDiv do not always round the same, so this is not {@link #slopeToAngle}.
+     */
+    public static int arcTangent(int slope) {
+        return TAN_TO_ANGLE[slope >> DBITS];
     }
 
     /** SlopeDiv: num / den in steps of 1/2048, both unsigned. The shifts keep it in 32 bits and lose some precision. */
