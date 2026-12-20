@@ -28,4 +28,18 @@ class PaletteTest {
         assertThrows(IllegalArgumentException.class, () -> Palette.read(playpal, 2));
         assertThrows(IllegalArgumentException.class, () -> Palette.read(playpal, -1));
     }
+
+    @Test
+    void givesACopyOfItsColors() {
+        byte[] playpal = new byte[768];
+        playpal[3] = 1; // color 1, red
+        Palette palette = Palette.read(ByteBuffer.wrap(playpal), 0);
+
+        int[] rgbs = palette.rgbs();
+        assertEquals(256, rgbs.length);
+        assertEquals(0x010000, rgbs[1]);
+
+        rgbs[1] = 0;
+        assertEquals(0x010000, palette.rgb(1));
+    }
 }

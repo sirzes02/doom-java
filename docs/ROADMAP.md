@@ -35,7 +35,7 @@ At the end: the title screen saved as an image file.
 
 At the end: the title screen in a window, with the JDK's AWT (no library to add).
 
-- [ ] `i_video` → `doom.platform.Window`
+- [x] `i_video` → `doom.platform.Window`
 - [ ] `i_system`, `i_main` → `doom.platform.SystemClock`, `doom.Main`
 - [ ] `d_event.h` → `doom.app.Event`
 

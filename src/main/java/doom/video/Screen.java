@@ -24,6 +24,11 @@ public final class Screen {
         return Byte.toUnsignedInt(pixels[y * WIDTH + x]);
     }
 
+    /** Copies the pixels, row by row, to an array of WIDTH * HEIGHT bytes: what I_FinishUpdate sends to the window. */
+    public void copyTo(byte[] destination) {
+        System.arraycopy(pixels, 0, destination, 0, pixels.length);
+    }
+
     /**
      * Draws a patch over what there is (V_DrawPatch), with its origin at (x, y). One that does not fit entirely is
      * ignored, like in the original. IllegalArgumentException if the patch is damaged.

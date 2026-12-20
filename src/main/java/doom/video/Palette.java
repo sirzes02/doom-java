@@ -44,4 +44,9 @@ public final class Palette {
     public int rgb(int color) {
         return colors[color];
     }
+
+    /** All the colors as 0xRRGGBB, in a new array: changing it does not change the palette. */
+    public int[] rgbs() {
+        return colors.clone();
+    }
 }

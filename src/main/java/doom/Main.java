@@ -4,6 +4,7 @@ import doom.app.Arguments;
 import doom.app.MapSvg;
 import doom.app.ScreenPpm;
 import doom.app.Version;
+import doom.platform.Window;
 import doom.video.Palette;
 import doom.video.PatchHeader;
 import doom.video.Screen;
@@ -38,13 +39,22 @@ public final class Main {
             Optional<String> map = arguments.valueAfter("-map");
             Optional<String> patch = arguments.valueAfter("-patch");
 
-            if (map.isPresent()) {
-                drawMap(wad, map.get());
-            } else if (patch.isPresent()) {
-                int palette = Integer.parseInt(arguments.valueAfter("-palette").orElse("0"));
-                drawPatch(wad, patch.get(), palette);
-            } else {
+            if (arguments.has("-lumps")) {
                 listLump(wad);
+            } else if (map.isPresent()) {
+                drawMap(wad, map.get());
+            } else {
+                int paletteIndex =
+                        Integer.parseInt(arguments.valueAfter("-palette").orElse("0"));
+                Palette palette = Palette.read(wad.data("PLAYPAL"), paletteIndex);
+
+                if (patch.isPresent()) {
+                    writePpm(patch.get(), drawPatch(wad, patch.get()), palette);
+                } else {
+                    Window window = Window.open("DOOM");
+                    window.setPalette(palette);
+                    window.show(drawPatch(wad, "TITLEPIC"));
+                }
             }
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("Cannot read " + path + ": " + e);
@@ -71,8 +81,8 @@ public final class Main {
         System.out.printf("%d vertexes, %d lines: %s%n", vertexes.size(), lines.size(), svg);
     }
 
-    /** Draws a picture of the WAD in the middle of the screen, in build/NAME.ppm. */
-    private static void drawPatch(WadFile wad, String name, int paletteIndex) throws IOException {
+    /** A screen with a picture of the WAD in the middle. */
+    private static Screen drawPatch(WadFile wad, String name) {
         ByteBuffer patch = wad.data(name);
         PatchHeader header = PatchHeader.read(patch);
         Screen screen = new Screen();
@@ -80,7 +90,12 @@ public final class Main {
                 (Screen.WIDTH - header.width()) / 2 + header.left(),
                 (Screen.HEIGHT - header.height()) / 2 + header.top(),
                 patch);
-        Palette palette = Palette.read(wad.data("PLAYPAL"), paletteIndex);
+
+        return screen;
+    }
+
+    /** Writes a screen in build/NAME.ppm. */
+    private static void writePpm(String name, Screen screen, Palette palette) throws IOException {
         Path ppm = Path.of("build", name.toUpperCase(Locale.ROOT) + ".ppm");
         Files.createDirectories(ppm.getParent());
         Files.write(ppm, ScreenPpm.write(screen, palette));

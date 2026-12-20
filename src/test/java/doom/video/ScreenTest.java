@@ -84,4 +84,14 @@ class ScreenTest {
         tooLong[16] = 200; // the first post starts below the screen
         assertThrows(IllegalArgumentException.class, () -> screen.drawPatch(1, 0, patch(tooLong)));
     }
+
+    @Test
+    void copiesItsPixelsRowByRow() {
+        Screen screen = new Screen();
+        screen.drawPatch(11, 20, patch(PATCH));
+        byte[] pixels = new byte[Screen.WIDTH * Screen.HEIGHT];
+        screen.copyTo(pixels);
+        assertEquals(7, pixels[20 * Screen.WIDTH + 10]);
+        assertEquals(8, pixels[22 * Screen.WIDTH + 10]);
+    }
 }
