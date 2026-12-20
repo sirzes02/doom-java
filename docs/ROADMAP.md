@@ -43,8 +43,8 @@ At the end: the title screen in a window, with the JDK's AWT (no library to add)
 
 At the end: walking through E1M1 in 3D, without collisions.
 
-- [ ] `r_defs.h`, `r_state.h`, `r_local.h`, `d_textur.h` → `doom.render`
-- [ ] `p_setup` → `doom.play.MapLoader`
+- [ ] `r_defs.h`, `r_state.h`, `r_local.h`, `d_textur.h` → `doom.play` for the map (Level, Sector, Line...), the rest in `doom.render`
+- [ ] `p_setup` → `doom.play.MapLoader`: what the renderer uses; the block map, the reject table and the things come in phase 6
 - [ ] `r_data` → `doom.render.Textures`
 - [ ] `r_draw` → `doom.render.Draw`: columns and spans
 - [ ] `r_main` → `doom.render.View`

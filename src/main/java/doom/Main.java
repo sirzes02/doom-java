@@ -13,7 +13,9 @@ import doom.app.Version;
 import doom.math.Fixed;
 import doom.platform.SystemClock;
 import doom.platform.Window;
-import doom.render.Bsp;
+import doom.play.Level;
+import doom.play.MapLoader;
+import doom.play.Sector;
 import doom.video.Palette;
 import doom.video.PatchHeader;
 import doom.video.Screen;
@@ -134,18 +136,28 @@ public final class Main {
 
     /** Draws a map in build/MAP.svg, with its subsectors from near to far from the player. Maps are id Software's. */
     private static void drawMap(WadFile wad, String map) throws IOException {
+        Level level = MapLoader.load(wad, map);
+        MapThing player = level.things().stream()
+                .filter(thing -> thing.type() == MapThing.PLAYER1_START)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("the map has no place for the player"));
+        int x = Fixed.fromInt(player.x());
+        int y = Fixed.fromInt(player.y());
+
+        Sector start = level.sectorAt(x, y);
+        System.out.printf(
+                "The player starts on %s, floor %d, ceiling %d, light %d%n",
+                start.floorPicture(),
+                Fixed.toInt(start.floorHeight()),
+                Fixed.toInt(start.ceilingHeight()),
+                start.lightLevel());
+
+        // The picture uses the pieces as stored, with their positions
         List<MapVertex> vertexes = MapFormat.readVertexes(MapFormat.findLump(wad, map, MapLump.VERTEXES));
         List<MapLineDef> lines = MapFormat.readLineDefs(MapFormat.findLump(wad, map, MapLump.LINEDEFS));
         List<MapSeg> segs = MapFormat.readSegs(MapFormat.findLump(wad, map, MapLump.SEGS));
         List<MapSubSector> subSectors = MapFormat.readSubSectors(MapFormat.findLump(wad, map, MapLump.SSECTORS));
-        List<MapThing> things = MapFormat.readThings(MapFormat.findLump(wad, map, MapLump.THINGS));
-        Bsp bsp = new Bsp(MapFormat.readNodes(MapFormat.findLump(wad, map, MapLump.NODES)));
-
-        MapThing player = things.stream()
-                .filter(thing -> thing.type() == MapThing.PLAYER1_START)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("the map has no place for the player"));
-        List<Integer> order = bsp.nearToFar(Fixed.fromInt(player.x()), Fixed.fromInt(player.y()));
+        List<Integer> order = level.bsp().nearToFar(x, y);
         List<MapArea> areas = MapSvg.colorSubSectors(vertexes, segs, subSectors, order);
 
         Path svg = Path.of("build", map.toUpperCase(Locale.ROOT) + ".svg");

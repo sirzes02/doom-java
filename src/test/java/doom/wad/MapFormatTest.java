@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import doom.testsupport.WadBuilder;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,11 @@ class MapFormatTest {
             data.putShort((short) i);
         }
         return data.flip();
+    }
+
+    /** A name as the WAD keeps it: 8 bytes, filled with zeros. */
+    private static byte[] name(String text) {
+        return Arrays.copyOf(text.getBytes(StandardCharsets.US_ASCII), 8);
     }
 
     @Test
@@ -104,5 +111,25 @@ class MapFormatTest {
         ByteBuffer data = countingShorts(14);
         data.putShort(24, (short) 0x8001);
         assertEquals(0x8001, MapFormat.readNodes(data).get(0).rightChild());
+    }
+
+    @Test
+    void readSideDefsReadsNumbersAndNames() {
+        ByteBuffer data = ByteBuffer.allocate(30).order(ByteOrder.LITTLE_ENDIAN);
+        data.putShort((short) 16).putShort((short) -8);
+        data.put(name("-")).put(name("STEP1")).put(name("STARTAN3"));
+        data.putShort((short) 1);
+
+        assertEquals(List.of(new MapSideDef(16, -8, "-", "STEP1", "STARTAN3", 1)), MapFormat.readSideDefs(data.flip()));
+    }
+
+    @Test
+    void readSectorsReadsNumbersAndNames() {
+        ByteBuffer data = ByteBuffer.allocate(26).order(ByteOrder.LITTLE_ENDIAN);
+        data.putShort((short) 8).putShort((short) 72);
+        data.put(name("NUKAGE1")).put(name("F_SKY1"));
+        data.putShort((short) 255).putShort((short) 7).putShort((short) 5);
+
+        assertEquals(List.of(new MapSector(8, 72, "NUKAGE1", "F_SKY1", 255, 7, 5)), MapFormat.readSectors(data.flip()));
     }
 }

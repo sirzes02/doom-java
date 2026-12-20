@@ -20,6 +20,15 @@ public final class MapFormat {
     /** sizeof(maplinedef_t): seven shorts. */
     private static final int LINEDEF_SIZE = 14;
 
+    /** sizeof(mapsidedef_t): two shorts, three names and a short. */
+    private static final int SIDEDEF_SIZE = 30;
+
+    /** sizeof(mapsector_t): two shorts, two names and three shorts. */
+    private static final int SECTOR_SIZE = 26;
+
+    /** The names of textures and flats, like those of lumps, have up to 8 characters. */
+    private static final int NAME_SIZE = 8;
+
     /** sizeof(mapvertex_t): x and y. */
     private static final int VERTEX_SIZE = 4;
 
@@ -74,6 +83,20 @@ public final class MapFormat {
                         data.getShort(offset + 12)));
     }
 
+    /** SIDEDEFS: a list of mapsidedef_t. */
+    public static List<MapSideDef> readSideDefs(ByteBuffer data) {
+        return readAll(
+                data,
+                SIDEDEF_SIZE,
+                offset -> new MapSideDef(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        readName(data, offset + 4),
+                        readName(data, offset + 12),
+                        readName(data, offset + 20),
+                        data.getShort(offset + 28)));
+    }
+
     /** VERTEXES: a list of mapvertex_t. */
     public static List<MapVertex> readVertexes(ByteBuffer data) {
         return readAll(data, VERTEX_SIZE, offset -> new MapVertex(data.getShort(offset), data.getShort(offset + 2)));
@@ -115,10 +138,42 @@ public final class MapFormat {
                         Short.toUnsignedInt(data.getShort(offset + 26))));
     }
 
+    /** SECTORS: a list of mapsector_t. */
+    public static List<MapSector> readSectors(ByteBuffer data) {
+        return readAll(
+                data,
+                SECTOR_SIZE,
+                offset -> new MapSector(
+                        data.getShort(offset),
+                        data.getShort(offset + 2),
+                        readName(data, offset + 4),
+                        readName(data, offset + 12),
+                        data.getShort(offset + 20),
+                        data.getShort(offset + 22),
+                        data.getShort(offset + 24)));
+    }
+
     /** bbox[i]: top, bottom, left and right, as in m_bbox.h. */
     private static MapBox readBox(ByteBuffer data, int offset) {
         return new MapBox(
                 data.getShort(offset), data.getShort(offset + 2), data.getShort(offset + 4), data.getShort(offset + 6));
+    }
+
+    /** A name of up to 8 characters: a shorter one is filled with zeros. */
+    private static String readName(ByteBuffer data, int offset) {
+        StringBuilder name = new StringBuilder();
+
+        for (int i = 0; i < NAME_SIZE; i++) {
+            int letter = Byte.toUnsignedInt(data.get(offset + i));
+
+            if (letter == 0) {
+                break;
+            }
+
+            name.append((char) letter);
+        }
+
+        return name.toString();
     }
 
     /**
