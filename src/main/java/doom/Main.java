@@ -1,12 +1,20 @@
 package doom;
 
 import doom.app.Arguments;
+import doom.app.MapSvg;
 import doom.app.Version;
 import doom.wad.Lump;
+import doom.wad.MapFormat;
+import doom.wad.MapLineDef;
+import doom.wad.MapLump;
+import doom.wad.MapVertex;
 import doom.wad.WadFile;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /** Starts the port. It grows lesson by lesson, as d_main.c and i_main.c are ported (docs/ROADMAP.md). */
 public final class Main {
@@ -22,7 +30,13 @@ public final class Main {
 
         try {
             WadFile wad = WadFile.open(path);
-            listLump(wad);
+            Optional<String> map = arguments.valueAfter("-map");
+
+            if (map.isPresent()) {
+                drawMap(wad, map.get());
+            } else {
+                listLump(wad);
+            }
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("Cannot read " + path + ": " + e);
             System.exit(1);
@@ -36,5 +50,15 @@ public final class Main {
             Lump lump = lumps.get(i);
             System.out.printf("%5d  %-8s  %7d bytes%n", i, lump.name(), lump.size());
         }
+    }
+
+    /** Draws a map in build/MAP.svg, a folder git ignores: maps are id Software's. */
+    private static void drawMap(WadFile wad, String map) throws IOException {
+        List<MapVertex> vertexes = MapFormat.readVertexes(MapFormat.findLump(wad, map, MapLump.VERTEXES));
+        List<MapLineDef> lines = MapFormat.readLineDefs(MapFormat.findLump(wad, map, MapLump.LINEDEFS));
+        Path svg = Path.of("build", map.toUpperCase(Locale.ROOT) + ".svg");
+        Files.createDirectories(svg.getParent());
+        Files.writeString(svg, MapSvg.draw(vertexes, lines));
+        System.out.printf("%d vertexes, %d lines: %s%n", vertexes.size(), lines.size(), svg);
     }
 }
