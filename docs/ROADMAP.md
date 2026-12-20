@@ -20,8 +20,8 @@ Small files with no dependencies. At the end: the arithmetic of the whole game.
 
 At the end: a program that lists the contents of `doom1.wad`.
 
-- [ ] `z_zone`: read only, replaced by the garbage collector (docs/adr/0002)
-- [ ] `w_wad` → `doom.wad.WadFile`
+- [x] `z_zone`: read only, replaced by the garbage collector (docs/adr/0002)
+- [x] `w_wad` → `doom.wad.WadFile`
 - [ ] `doomdata.h` → `doom.wad.MapFormat`: maps as they are stored
 
 ## Phase 3: pictures
