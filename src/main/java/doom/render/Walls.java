@@ -8,11 +8,17 @@ import doom.math.Tables;
 import doom.play.Level;
 import doom.play.Sector;
 import doom.play.Seg;
+import doom.play.Side;
 import doom.play.SubSector;
 import doom.video.Screen;
+import java.util.Arrays;
 import java.util.Optional;
 
-/** Draws one picture of a level. For now only its solid walls, in gray, over a plain floor and ceiling. */
+/**
+ * Draws one picture of a level, with plain colors for now: gray walls, brown floors and ceilings, and a blue sky. The
+ * original only marks where floors and ceilings go (visplanes) and draws them after the walls; here they are painted at
+ * once, until there are flats.
+ */
 public final class Walls {
 
     /** HEIGHTBITS: rows keep 12 bits of fraction, not 16, so that walls far above or below the screen fit. */
@@ -26,15 +32,18 @@ public final class Walls {
     private static final int LARGEST_SCALE = 64 * Fixed.FRAC_UNIT;
     private static final int SMALLEST_SCALE = 256;
 
-    /** Almost black. */
-    private static final int CEILING_COLOR = 5;
-
-    /** Dark brown. */
-    private static final int FLOOR_COLOR = 76;
+    /** Light blue. */
+    private static final int SKY_COLOR = 195;
 
     private final View view;
     private final Screen screen;
     private final ColumnClipper clipper = new ColumnClipper();
+
+    /** ceilingclip: in each column, the last row that walls already took from above. */
+    private final int[] ceilingClip = new int[View.WIDTH];
+
+    /** floorclip: and the first one they took from below. */
+    private final int[] floorClip = new int[View.WIDTH];
 
     public Walls(View view, Screen screen) {
         this.view = view;
@@ -44,6 +53,10 @@ public final class Walls {
     /** R_RenderBSPNode: the subsectors from near to far, until the screen is full. */
     public void draw(Level level) {
         clipper.clear();
+        // R_ClearPlanes: no row is taken yet
+        Arrays.fill(ceilingClip, -1);
+        Arrays.fill(floorClip, View.HEIGHT);
+
         for (int number : level.bsp().nearToFar(view.camera().x(), view.camera().y())) {
             if (clipper.isFull()) {
                 break;
@@ -61,8 +74,7 @@ public final class Walls {
     private void addSeg(Seg seg, Sector front) {
         Optional<ColumnRange> columns = columnsOf(seg);
 
-        // What is behind a line with two sides can be seen: its steps come in the next lesson
-        if (columns.isEmpty() || !isSolid(seg, front)) {
+        if (columns.isEmpty() || isEmpty(seg, front)) {
             return;
         }
 
@@ -70,7 +82,10 @@ public final class Walls {
             drawRange(seg, front, part);
         }
 
-        clipper.cover(columns.get());
+        // R_ClipSolidWallSegment or R_ClipPassWallSegment: what is behind a window can still be seen
+        if (isSolid(seg, front)) {
+            clipper.cover(columns.get());
+        }
     }
 
     /** The door of a closed door has two sides, but no room between its floor and its ceiling. */
@@ -80,6 +95,23 @@ public final class Walls {
         return back == null
                 || back.ceilingHeight() <= front.floorHeight()
                 || back.floorHeight() >= front.ceilingHeight();
+    }
+
+    /**
+     * A line with the same on both sides and no middle texture: maps use them to trigger things when they are crossed.
+     * There is nothing to draw in them.
+     */
+    private static boolean isEmpty(Seg seg, Sector front) {
+        Sector back = seg.backSector();
+
+        return back != null
+                && !isSolid(seg, front)
+                && back.ceilingHeight() == front.ceilingHeight()
+                && back.floorHeight() == front.floorHeight()
+                && back.ceilingPicture().equals(front.ceilingPicture())
+                && back.floorPicture().equals(front.floorPicture())
+                && back.lightLevel() == front.lightLevel()
+                && seg.side().middleTexture().equals(Side.NO_TEXTURE);
     }
 
     /**
@@ -160,23 +192,56 @@ public final class Walls {
             scaleStep = (lastScale - scale) / (range.last() - range.first());
         }
 
-        int worldTop = (front.ceilingHeight() - camera.z()) >> FIXED_TO_ROW;
-        int worldBottom = (front.floorHeight() - camera.z()) >> FIXED_TO_ROW;
-        int topStep = -Fixed.mul(scaleStep, worldTop);
-        int topFrac = (View.CENTER_Y_FRAC >> FIXED_TO_ROW) - Fixed.mul(worldTop, scale);
-        int bottomStep = -Fixed.mul(scaleStep, worldBottom);
-        int bottomFrac = (View.CENTER_Y_FRAC >> FIXED_TO_ROW) - Fixed.mul(worldBottom, scale);
-        int color = colorOf(seg, front);
+        WallParts parts = WallParts.of(seg, front, camera.z());
+        Edge top = new Edge(parts.top(), scale, scaleStep);
+        Edge bottom = new Edge(parts.bottom(), scale, scaleStep);
+        Edge high = new Edge(parts.high(), scale, scaleStep);
+        Edge low = new Edge(parts.low(), scale, scaleStep);
+        int wallColor = wallColor(seg, front);
+        int ceilingColor = ceilingColor(front);
+        int floorColor = floorColor(front);
 
         for (int x = range.first(); x <= range.last(); x++) {
-            // The first row fully inside the wall, and the last one, kept inside the screen
-            int top = Math.clamp((topFrac + ROW_UNIT - 1) >> ROW_BITS, 0, View.HEIGHT);
-            int bottom = Math.clamp(bottomFrac >> ROW_BITS, -1, View.HEIGHT - 1);
-            screen.fillColumn(x, 0, top - 1, CEILING_COLOR);
-            screen.fillColumn(x, top, bottom, color);
-            screen.fillColumn(x, bottom + 1, View.HEIGHT - 1, FLOOR_COLOR);
-            topFrac += topStep;
-            bottomFrac += bottomStep;
+            // The first and the last row of the wall, without going into the rows other walls already took
+            int yl = Math.max(top.rowUnder(), ceilingClip[x] + 1);
+            int yh = Math.min(bottom.rowOver(), floorClip[x] - 1);
+
+            if (parts.marksCeiling()) {
+                screen.fillColumn(x, ceilingClip[x] + 1, Math.min(yl - 1, floorClip[x] - 1), ceilingColor);
+            }
+
+            if (parts.marksFloor()) {
+                screen.fillColumn(x, Math.max(yh + 1, ceilingClip[x] + 1), floorClip[x] - 1, floorColor);
+            }
+
+            if (parts.hasMiddle()) {
+                // A line with one side: nothing behind it can be seen
+                screen.fillColumn(x, yl, yh, wallColor);
+                ceilingClip[x] = View.HEIGHT;
+                floorClip[x] = -1;
+            } else {
+                // A line with two sides: what is farther can be seen between its upper wall and its step
+                if (parts.hasUpper()) {
+                    int mid = Math.min(high.rowOver(), floorClip[x] - 1);
+                    screen.fillColumn(x, yl, mid, wallColor);
+                    ceilingClip[x] = Math.max(mid, yl - 1);
+                } else if (parts.marksCeiling()) {
+                    ceilingClip[x] = yl - 1;
+                }
+
+                if (parts.hasLower()) {
+                    int mid = Math.max(low.rowUnder(), ceilingClip[x] + 1);
+                    screen.fillColumn(x, mid, yh, wallColor);
+                    floorClip[x] = Math.min(mid, yh + 1);
+                } else if (parts.marksFloor()) {
+                    floorClip[x] = yh + 1;
+                }
+            }
+
+            top.next();
+            bottom.next();
+            high.next();
+            low.next();
         }
     }
 
@@ -199,11 +264,16 @@ public final class Walls {
         return Math.clamp(Fixed.div(num, den), SMALLEST_SCALE, LARGEST_SCALE);
     }
 
+    /** From 0, dark, to 15. */
+    private static int lightOf(Sector sector) {
+        return Math.clamp(sector.lightLevel() / 16, 0, 15);
+    }
+
     /**
      * A gray for the light of the sector, until there are textures. Like in the original, walls that go from east to
      * west are a bit darker and those from north to south a bit lighter, so that corners can be seen.
      */
-    private static int colorOf(Seg seg, Sector front) {
+    private static int wallColor(Seg seg, Sector front) {
         int light = front.lightLevel() / 16;
 
         if (seg.start().y() == seg.end().y()) {
@@ -214,5 +284,48 @@ public final class Walls {
 
         // The grays of the palette go from 80, the lightest, to 111
         return 110 - 2 * Math.clamp(light, 0, 15);
+    }
+
+    /** The browns of the palette go from 64, the lightest, to 79. */
+    private static int floorColor(Sector sector) {
+        return 79 - lightOf(sector);
+    }
+
+    /** The sky, or other browns, from 128 to 143. */
+    private static int ceilingColor(Sector sector) {
+        return sector.hasSky() ? SKY_COLOR : 143 - lightOf(sector);
+    }
+
+    /**
+     * An edge of a wall on the screen: a straight line that goes up or down by the same amount in each column. These
+     * are topfrac and topstep, bottomfrac, pixhigh and pixlow in the original.
+     */
+    private static final class Edge {
+
+        /** With ROW_BITS of fraction. */
+        private int row;
+
+        private final int step;
+
+        /** For a height from the eyes, in fixed point. */
+        Edge(int height, int scale, int scaleStep) {
+            int shifted = height >> FIXED_TO_ROW;
+            row = (View.CENTER_Y_FRAC >> FIXED_TO_ROW) - Fixed.mul(shifted, scale);
+            step = -Fixed.mul(scaleStep, shifted);
+        }
+
+        /** The first row fully under the edge: rounded up. */
+        int rowUnder() {
+            return (row + ROW_UNIT - 1) >> ROW_BITS;
+        }
+
+        /** The row the edge is in: rounded down. */
+        int rowOver() {
+            return row >> ROW_BITS;
+        }
+
+        void next() {
+            row += step;
+        }
     }
 }

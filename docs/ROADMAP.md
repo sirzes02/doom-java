@@ -48,8 +48,8 @@ At the end: walking through E1M1 in 3D, without collisions.
 - [ ] `r_data` → `doom.render.Textures`
 - [ ] `r_draw` → `doom.render.Draw`: columns and spans
 - [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist and R_ScaleFromGlobalAngle are done
-- [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors and the solid walls (R_AddLine, `ColumnClipper`) are done; two sided lines come next
-- [ ] `r_segs` → `doom.render.Walls`: solid walls in gray; steps, textures and light come next
+- [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors and R_AddLine (`ColumnClipper`, windows, empty lines) are done; skipping what is out of view comes next
+- [ ] `r_segs` → `doom.render.Walls` and `WallParts`: walls of one and two sides in plain colors; textures and light come next
 - [ ] `r_plane`, `r_sky` → `doom.render.Planes`: floors, ceilings and sky
 - [ ] `r_things` → `doom.render.Sprites`
 

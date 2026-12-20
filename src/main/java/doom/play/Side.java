@@ -19,4 +19,8 @@ public record Side(
         String topTexture,
         String bottomTexture,
         String middleTexture,
-        Sector sector) {}
+        Sector sector) {
+
+    /** The name of no texture: texture number 0 in the original. */
+    public static final String NO_TEXTURE = "-";
+}

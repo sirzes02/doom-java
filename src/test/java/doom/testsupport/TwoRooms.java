@@ -14,14 +14,43 @@ import java.nio.charset.StandardCharsets;
  */
 public final class TwoRooms {
 
-    private TwoRooms() {}
+    private String firstCeiling = "CEIL3_5";
+    private String stepUpper = "-";
+    private int secondCeiling = 72;
 
     public static byte[] wad() {
-        return wad("");
+        return new TwoRooms().build();
     }
 
     /** The same, with nothing in the lump called {@code emptied}. */
     public static byte[] wad(String emptied) {
+        return new TwoRooms().build(emptied);
+    }
+
+    /** The flat of the first room's ceiling: F_SKY1 puts it outdoors. */
+    public TwoRooms firstCeiling(String flat) {
+        firstCeiling = flat;
+        return this;
+    }
+
+    /** The texture over the step, seen from the first room. With none, "-", nothing is drawn there. */
+    public TwoRooms stepUpper(String texture) {
+        stepUpper = texture;
+        return this;
+    }
+
+    /** How high the second room's ceiling is, in map units: 0 closes it like a door. */
+    public TwoRooms secondCeiling(int height) {
+        secondCeiling = height;
+        return this;
+    }
+
+    public byte[] build() {
+        return build("");
+    }
+
+    /** The same, with nothing in the lump called {@code emptied}. */
+    public byte[] build(String emptied) {
         Bytes things = new Bytes().shorts(32, 16, 90, 1, 7);
         Bytes lines = new Bytes()
                 .shorts(0, 1, 1, 0, 0, 0, -1) // the wall of the first room
@@ -34,7 +63,7 @@ public final class TwoRooms {
                 .name("STARTAN3")
                 .shorts(0) // the first room
                 .shorts(0, 0)
-                .name("-")
+                .name(stepUpper)
                 .name("STEP1")
                 .name("-")
                 .shorts(0) // the step
@@ -60,9 +89,9 @@ public final class TwoRooms {
         Bytes sectors = new Bytes()
                 .shorts(0, 128)
                 .name("FLOOR4_8")
-                .name("CEIL3_5")
+                .name(firstCeiling)
                 .shorts(160, 0, 0)
-                .shorts(8, 72)
+                .shorts(8, secondCeiling)
                 .name("NUKAGE1")
                 .name("F_SKY1")
                 .shorts(255, 7, 5);

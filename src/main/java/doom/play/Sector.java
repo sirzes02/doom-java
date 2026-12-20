@@ -21,4 +21,12 @@ public record Sector(
         String ceilingPicture,
         int lightLevel,
         int special,
-        int tag) {}
+        int tag) {
+
+    /** skyflatnum: a ceiling with this flat is the open sky. */
+    public static final String SKY_FLAT = "F_SKY1";
+
+    public boolean hasSky() {
+        return ceilingPicture.equals(SKY_FLAT);
+    }
+}
