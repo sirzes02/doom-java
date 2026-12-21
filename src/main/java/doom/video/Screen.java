@@ -24,6 +24,10 @@ public final class Screen {
         return Byte.toUnsignedInt(pixels[y * WIDTH + x]);
     }
 
+    public void setPixel(int x, int y, int color) {
+        pixels[y * WIDTH + x] = (byte) color;
+    }
+
     /** Copies the pixels, row by row, to an array of WIDTH * HEIGHT bytes: what I_FinishUpdate sends to the window. */
     public void copyTo(byte[] destination) {
         System.arraycopy(pixels, 0, destination, 0, pixels.length);

@@ -23,38 +23,41 @@ class WallPartsTest {
     }
 
     private static WallParts partsOf(Seg seg, int eyes) {
-        return WallParts.of(seg, seg.frontSector(), eyes);
+        return WallParts.of(seg, seg.frontSector(), eyes, TwoRooms.textures());
     }
 
     @Test
     void aLineWithOneSideHasOnlyAMiddle() {
         WallParts parts = partsOf(seg(new TwoRooms(), 0), EYES);
-        assertTrue(parts.hasMiddle());
-        assertFalse(parts.hasUpper());
-        assertFalse(parts.hasLower());
+        assertTrue(parts.middle().isPresent());
+        assertTrue(parts.upper().isEmpty());
+        assertTrue(parts.lower().isEmpty());
         assertTrue(parts.marksCeiling());
         assertTrue(parts.marksFloor());
         assertEquals(Fixed.fromInt(88), parts.top());
         assertEquals(Fixed.fromInt(-40), parts.bottom());
+        // Hanging from the ceiling
+        assertEquals(parts.top(), parts.middle().orElseThrow().textureTop());
     }
 
     @Test
     void aStepHasALowerWallAndAnUpperOneOnlyWithItsTexture() {
         WallParts parts = partsOf(seg(new TwoRooms(), 1), EYES);
-        assertFalse(parts.hasMiddle());
-        assertTrue(parts.hasLower());
-        assertFalse(parts.hasUpper()); // the ceiling behind is lower, but there is no texture for it
+        assertTrue(parts.middle().isEmpty());
+        assertTrue(parts.lower().isPresent());
+        assertTrue(parts.upper().isEmpty()); // the ceiling behind is lower, but there is no texture for it
         assertEquals(Fixed.fromInt(32), parts.high());
         assertEquals(Fixed.fromInt(-32), parts.low());
 
-        assertTrue(partsOf(seg(new TwoRooms().stepUpper("BRICK1"), 1), EYES).hasUpper());
+        assertTrue(
+                partsOf(seg(new TwoRooms().stepUpper("DOOR"), 1), EYES).upper().isPresent());
     }
 
     @Test
     void theSkyGoesOnOverALowerOne() {
-        WallParts parts = partsOf(seg(new TwoRooms().firstCeiling("F_SKY1").stepUpper("BRICK1"), 1), EYES);
+        WallParts parts = partsOf(seg(new TwoRooms().firstCeiling("F_SKY1").stepUpper("DOOR"), 1), EYES);
         assertEquals(parts.high(), parts.top());
-        assertFalse(parts.hasUpper());
+        assertTrue(parts.upper().isEmpty());
     }
 
     @Test

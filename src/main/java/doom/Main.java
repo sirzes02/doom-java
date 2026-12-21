@@ -90,13 +90,14 @@ public final class Main {
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
         Level level = MapLoader.load(wad, "E1M1");
+        Textures textures = new Textures(wad);
         MapThing start = playerStart(level);
         // Things only look in 8 directions (P_SpawnPlayer)
         FreeWalk walk =
                 new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), Angle.ANG45 * (start.angle() / 45));
         Screen screen = new Screen();
         View view = new View();
-        Walls walls = new Walls(view, screen);
+        Walls walls = new Walls(view, textures, screen);
         Window window = Window.open("DOOM");
         window.setPalette(palette);
         Keyboard keyboard = new Keyboard();
@@ -215,7 +216,7 @@ public final class Main {
 
         for (int x = 0; x < Screen.WIDTH; x++) {
             for (int y = 0; y < Texture.ROWS; y++) {
-                screen.fillColumn(x, y, y, texture.pixel(x, y));
+                screen.setPixel(x, y, texture.pixel(x, y));
             }
         }
 

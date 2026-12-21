@@ -1,10 +1,15 @@
 package doom.testsupport;
 
+import doom.render.Textures;
+import doom.wad.WadFile;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * A WAD with the map E1M1: two rooms of 64x64 side by side, joined by a step of 8. Only with the walls the tests need.
+ * Each method changes something of it, and {@link #build()} makes the WAD.
  *
  * <pre>
  *   1---2---4     line 0 goes from 0 to 1, line 1 from 2 to 3 (the step) and line 2 from 4 to 5
@@ -14,8 +19,16 @@ import java.nio.charset.StandardCharsets;
  */
 public final class TwoRooms {
 
-    private String firstCeiling = "CEIL3_5";
+    private String wall = "STARTAN3";
+    private int wallTextureOffset;
+    private int wallRowOffset;
+    private int wallFlags;
     private String stepUpper = "-";
+    private String stepLower = "STEP1";
+    private int stepFlags;
+    private int firstCeilingHeight = 128;
+    private String firstCeiling = "CEIL3_5";
+    private int secondFloor = 8;
     private int secondCeiling = 72;
 
     public static byte[] wad() {
@@ -27,15 +40,104 @@ public final class TwoRooms {
         return new TwoRooms().build(emptied);
     }
 
-    /** The flat of the first room's ceiling: F_SKY1 puts it outdoors. */
-    public TwoRooms firstCeiling(String flat) {
-        firstCeiling = flat;
+    /**
+     * The textures of the map, each of a single color so that tests know which one is drawn: STARTAN3 is 10, STEP1 20,
+     * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. FIRST
+     * is never drawn, like the first texture of any WAD.
+     */
+    public static Textures textures() {
+        String[] columns = new String[64];
+
+        for (int i = 0; i < columns.length; i++) {
+            columns[i] = String.valueOf((char) i).repeat(128);
+        }
+
+        StringBuilder rows = new StringBuilder();
+
+        for (int i = 0; i < 128; i++) {
+            rows.append((char) i);
+        }
+
+        String[] rowColumns = new String[64];
+        Arrays.fill(rowColumns, rows.toString());
+
+        return new Textures(new WadFile(TextureWad.wad(
+                List.of(
+                        plain(10),
+                        plain(20),
+                        plain(30),
+                        plain(40),
+                        TextureWad.patch(columns),
+                        TextureWad.patch(rowColumns)),
+                List.of(
+                        TextureWad.texture("FIRST", 64, 128, TextureWad.place(0, 0, 0)),
+                        TextureWad.texture("STARTAN3", 64, 128, TextureWad.place(0, 0, 0)),
+                        TextureWad.texture("STEP1", 64, 128, TextureWad.place(1, 0, 0)),
+                        TextureWad.texture("BROWN1", 64, 128, TextureWad.place(2, 0, 0)),
+                        TextureWad.texture("DOOR", 64, 128, TextureWad.place(3, 0, 0)),
+                        TextureWad.texture("COLUMNS", 64, 128, TextureWad.place(4, 0, 0)),
+                        TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0))))));
+    }
+
+    /** A patch of 64x128 of a single color. */
+    private static byte[] plain(int color) {
+        String[] columns = new String[64];
+        Arrays.fill(columns, String.valueOf((char) color).repeat(128));
+        return TextureWad.patch(columns);
+    }
+
+    /** The texture of the first room's west wall. */
+    public TwoRooms wall(String texture) {
+        wall = texture;
+        return this;
+    }
+
+    /** How far its texture is moved to the left and up, in map units. */
+    public TwoRooms wallOffsets(int textureOffset, int rowOffset) {
+        wallTextureOffset = textureOffset;
+        wallRowOffset = rowOffset;
+        return this;
+    }
+
+    /** More flags for the line of that wall, such as MapLineDef.LOWER_UNPEGGED. */
+    public TwoRooms wallFlags(int flags) {
+        wallFlags = flags;
         return this;
     }
 
     /** The texture over the step, seen from the first room. With none, "-", nothing is drawn there. */
     public TwoRooms stepUpper(String texture) {
         stepUpper = texture;
+        return this;
+    }
+
+    /** The texture of the step, seen from the first room. */
+    public TwoRooms stepLower(String texture) {
+        stepLower = texture;
+        return this;
+    }
+
+    /** More flags for the line of the step, which is always two sided. */
+    public TwoRooms stepFlags(int flags) {
+        stepFlags = flags;
+        return this;
+    }
+
+    /** How high the first room's ceiling is, in map units. */
+    public TwoRooms firstCeilingHeight(int height) {
+        firstCeilingHeight = height;
+        return this;
+    }
+
+    /** The flat of the first room's ceiling: F_SKY1 puts it outdoors. */
+    public TwoRooms firstCeiling(String flat) {
+        firstCeiling = flat;
+        return this;
+    }
+
+    /** How high the second room's floor is, in map units. */
+    public TwoRooms secondFloor(int height) {
+        secondFloor = height;
         return this;
     }
 
@@ -53,18 +155,18 @@ public final class TwoRooms {
     public byte[] build(String emptied) {
         Bytes things = new Bytes().shorts(32, 16, 90, 1, 7);
         Bytes lines = new Bytes()
-                .shorts(0, 1, 1, 0, 0, 0, -1) // the wall of the first room
-                .shorts(2, 3, 4, 0, 0, 1, 2) // the step, with two sides
+                .shorts(0, 1, 1 | wallFlags, 0, 0, 0, -1) // the wall of the first room
+                .shorts(2, 3, 4 | stepFlags, 0, 0, 1, 2) // the step, with two sides
                 .shorts(4, 5, 1, 11, 5, 3, -1); // the wall of the second room, which ends the level
         Bytes sides = new Bytes()
-                .shorts(0, 0)
+                .shorts(wallTextureOffset, wallRowOffset)
                 .name("-")
                 .name("-")
-                .name("STARTAN3")
+                .name(wall)
                 .shorts(0) // the first room
                 .shorts(0, 0)
                 .name(stepUpper)
-                .name("STEP1")
+                .name(stepLower)
                 .name("-")
                 .shorts(0) // the step
                 .shorts(0, 0)
@@ -87,11 +189,11 @@ public final class TwoRooms {
         // Along x = 64, towards the north: subsector 1 on its right and 0 on its left
         Bytes nodes = new Bytes().shorts(64, 0, 0, 64, 64, 0, 64, 128, 64, 0, 0, 64, 0x8001, 0x8000);
         Bytes sectors = new Bytes()
-                .shorts(0, 128)
+                .shorts(0, firstCeilingHeight)
                 .name("FLOOR4_8")
                 .name(firstCeiling)
                 .shorts(160, 0, 0)
-                .shorts(8, secondCeiling)
+                .shorts(secondFloor, secondCeiling)
                 .name("NUKAGE1")
                 .name("F_SKY1")
                 .shorts(255, 7, 5);

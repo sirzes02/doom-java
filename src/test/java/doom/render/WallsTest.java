@@ -7,6 +7,7 @@ import doom.math.Fixed;
 import doom.play.MapLoader;
 import doom.testsupport.TwoRooms;
 import doom.video.Screen;
+import doom.wad.MapLineDef;
 import doom.wad.WadFile;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class WallsTest {
         View view = new View();
         view.setCamera(new Camera(Fixed.fromInt(x), Fixed.fromInt(32), Fixed.fromInt(40), angle));
         Screen screen = new Screen();
-        new Walls(view, screen).draw(MapLoader.load(new WadFile(rooms.build()), "E1M1"));
+        new Walls(view, TwoRooms.textures(), screen).draw(MapLoader.load(new WadFile(rooms.build()), "E1M1"));
         return screen;
     }
 
@@ -29,10 +30,10 @@ class WallsTest {
         // the view. A unit takes 160 / 32 = 5 pixels: the ceiling, 88 above the eyes, and the floor, 40 below them,
         // are out of the screen
         Screen west = look(new TwoRooms(), 32, Angle.ANG180);
-        assertEquals(88, west.pixel(160, 0)); // light 160, and one step lighter for going from south to north
-        assertEquals(88, west.pixel(160, 199));
-        assertEquals(88, west.pixel(5, 100));
-        assertEquals(88, west.pixel(315, 100));
+        assertEquals(10, west.pixel(160, 0));
+        assertEquals(10, west.pixel(160, 199));
+        assertEquals(10, west.pixel(5, 100));
+        assertEquals(10, west.pixel(315, 100));
     }
 
     @Test
@@ -41,8 +42,8 @@ class WallsTest {
         // pixels: its ceiling is 32 above the eyes, 53 pixels, and its floor 32 below them
         Screen east = look(new TwoRooms(), 32, 0);
         assertEquals(195, east.pixel(160, 45)); // the sky
-        assertEquals(80, east.pixel(160, 49));
-        assertEquals(80, east.pixel(160, 151));
+        assertEquals(30, east.pixel(160, 49));
+        assertEquals(30, east.pixel(160, 151));
         assertEquals(64, east.pixel(160, 155)); // its floor, with light 255
     }
 
@@ -50,32 +51,72 @@ class WallsTest {
     void doesNotDrawWallsFromBehind() {
         // Outside, to the west of the first room: its wall is in front, but only the one at the end faces the camera
         Screen screen = look(new TwoRooms(), -64, 0);
-        assertEquals(80, screen.pixel(160, 100));
+        assertEquals(30, screen.pixel(160, 100));
     }
 
     @Test
     void drawsTheStepAndTheUpperWallBetweenTwoSectors() {
         // The line between the rooms is at 60 units: 160 / 60 = 2.67 pixels each. The floor behind it is 32 under the
         // eyes, 85 pixels, and the ceiling 32 over them
-        Screen east = look(new TwoRooms().stepUpper("BRICK1"), 4, 0);
-        assertEquals(88, east.pixel(160, 14)); // the upper wall ends here
+        Screen east = look(new TwoRooms().stepUpper("DOOR"), 4, 0);
+        assertEquals(40, east.pixel(160, 14)); // the upper wall ends here
         assertEquals(195, east.pixel(160, 15));
-        assertEquals(80, east.pixel(160, 100));
+        assertEquals(30, east.pixel(160, 100));
         assertEquals(64, east.pixel(160, 185));
-        assertEquals(88, east.pixel(160, 186)); // and here starts the step
+        assertEquals(20, east.pixel(160, 186)); // and here starts the step
     }
 
     @Test
     void letsTheSkyGoOnOverALowerOne() {
-        Screen east = look(new TwoRooms().stepUpper("BRICK1").firstCeiling("F_SKY1"), 4, 0);
+        Screen east = look(new TwoRooms().stepUpper("DOOR").firstCeiling("F_SKY1"), 4, 0);
         assertEquals(195, east.pixel(160, 5));
     }
 
     @Test
     void drawsAClosedDoorLikeAWall() {
         // The second room's ceiling comes down to the first room's floor
-        Screen east = look(new TwoRooms().stepUpper("BIGDOOR2").secondCeiling(0), 32, 0);
-        assertEquals(88, east.pixel(160, 0)); // the light of the first room
-        assertEquals(88, east.pixel(160, 199));
+        Screen east = look(new TwoRooms().stepUpper("DOOR").secondCeiling(0), 32, 0);
+        assertEquals(40, east.pixel(160, 0));
+        assertEquals(40, east.pixel(160, 199));
+    }
+
+    @Test
+    void putsTheColumnsOfTheTextureAlongTheWall() {
+        // The wall goes from south to north, so looking west it goes from left to right: 5 pixels each column
+        Screen west = look(new TwoRooms().wall("COLUMNS"), 32, Angle.ANG180);
+        assertEquals(32, west.pixel(162, 100));
+        assertEquals(42, west.pixel(212, 100));
+        assertEquals(22, west.pixel(112, 100));
+
+        Screen moved = look(new TwoRooms().wall("COLUMNS").wallOffsets(5, 0), 32, Angle.ANG180);
+        assertEquals(37, moved.pixel(162, 100));
+    }
+
+    @Test
+    void putsTheFirstRowOfATextureWhereTheLineSays() {
+        // The ceiling is 60 over the eyes
+        TwoRooms rooms = new TwoRooms().wall("ROWS").firstCeilingHeight(100);
+        assertEquals(60, look(rooms, 32, Angle.ANG180).pixel(160, 102));
+        assertEquals(68, look(rooms.wallOffsets(0, 8), 32, Angle.ANG180).pixel(160, 102));
+
+        // From the floor, 40 under the eyes, the texture of 72 gets 32 over them
+        TwoRooms fromFloor = new TwoRooms().wall("ROWS").firstCeilingHeight(100).wallFlags(MapLineDef.LOWER_UNPEGGED);
+        assertEquals(32, look(fromFloor, 32, Angle.ANG180).pixel(160, 102));
+    }
+
+    @Test
+    void movesTheTextureOfADoorWithIt() {
+        // The door, 32 units away, ends 10 under the eyes. Its last row is there, and at the eyes the one 10 before
+        TwoRooms door = new TwoRooms().stepUpper("ROWS").secondCeiling(30);
+        assertEquals(62, look(door, 32, 0).pixel(160, 102));
+        assertEquals(88, look(door.stepFlags(MapLineDef.UPPER_UNPEGGED), 32, 0).pixel(160, 102));
+    }
+
+    @Test
+    void canStartTheTextureOfAStepAtTheCeiling() {
+        // The floor behind is 10 over the eyes
+        TwoRooms step = new TwoRooms().stepLower("ROWS").secondFloor(50);
+        assertEquals(10, look(step, 32, 0).pixel(160, 102));
+        assertEquals(88, look(step.stepFlags(MapLineDef.LOWER_UNPEGGED), 32, 0).pixel(160, 102));
     }
 }

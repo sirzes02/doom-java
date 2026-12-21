@@ -15,9 +15,9 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Draws one picture of a level, with plain colors for now: gray walls, brown floors and ceilings, and a blue sky. The
- * original only marks where floors and ceilings go (visplanes) and draws them after the walls; here they are painted at
- * once, until there are flats.
+ * Draws one picture of a level. For now its walls have no light, and floors, ceilings and the sky have plain colors.
+ * The original only marks where floors and ceilings go (visplanes) and draws them after the walls; here they are
+ * painted at once, until there are flats.
  */
 public final class Walls {
 
@@ -36,6 +36,7 @@ public final class Walls {
     private static final int SKY_COLOR = 195;
 
     private final View view;
+    private final Textures textures;
     private final Screen screen;
     private final ColumnClipper clipper = new ColumnClipper();
 
@@ -45,8 +46,9 @@ public final class Walls {
     /** floorclip: and the first one they took from below. */
     private final int[] floorClip = new int[View.WIDTH];
 
-    public Walls(View view, Screen screen) {
+    public Walls(View view, Textures textures, Screen screen) {
         this.view = view;
+        this.textures = textures;
         this.screen = screen;
     }
 
@@ -174,8 +176,9 @@ public final class Walls {
         Camera camera = view.camera();
         // rw_distance: how far the line of the wall is, measured straight towards it
         int normal = seg.angle() + Angle.ANG90;
+        int toStart = normal - view.angleTo(seg.start().x(), seg.start().y());
         // abs of an unsigned angle reads it as signed, as the original's abs does: 350 degrees are -10
-        int offset = Math.abs(normal - view.angleTo(seg.start().x(), seg.start().y()));
+        int offset = Math.abs(toStart);
 
         if (Angle.compare(offset, Angle.ANG90) > 0) {
             offset = Angle.ANG90;
@@ -183,6 +186,14 @@ public final class Walls {
 
         int hypotenuse = view.distanceTo(seg.start().x(), seg.start().y());
         int distance = Fixed.mul(hypotenuse, Tables.sine(Angle.ANG90 - offset));
+
+        // rw_offset: where the point of the wall straight in front of the camera is, from the start of the seg. With
+        // the offsets of the side and of the seg in its line, it is the column of the texture there
+        int alongWall = Fixed.mul(hypotenuse, Tables.sine(offset));
+        int textureOffset = (Angle.compare(toStart, Angle.ANG180) < 0 ? -alongWall : alongWall)
+                + seg.side().textureOffset()
+                + seg.offset();
+
         // The exact scale at both ends. In between it grows by the same amount in each column: no more divisions
         int scale = scaleAt(camera.angle() + view.angleOf(range.first()), normal, distance);
         int scaleStep = 0;
@@ -192,12 +203,11 @@ public final class Walls {
             scaleStep = (lastScale - scale) / (range.last() - range.first());
         }
 
-        WallParts parts = WallParts.of(seg, front, camera.z());
+        WallParts parts = WallParts.of(seg, front, camera.z(), textures);
         Edge top = new Edge(parts.top(), scale, scaleStep);
         Edge bottom = new Edge(parts.bottom(), scale, scaleStep);
         Edge high = new Edge(parts.high(), scale, scaleStep);
         Edge low = new Edge(parts.low(), scale, scaleStep);
-        int wallColor = wallColor(seg, front);
         int ceilingColor = ceilingColor(front);
         int floorColor = floorColor(front);
 
@@ -214,35 +224,55 @@ public final class Walls {
                 screen.fillColumn(x, Math.max(yh + 1, ceilingClip[x] + 1), floorClip[x] - 1, floorColor);
             }
 
-            if (parts.hasMiddle()) {
+            int column = textureColumn(camera.angle() + view.angleOf(x) - normal, distance, textureOffset);
+
+            if (parts.middle().isPresent()) {
                 // A line with one side: nothing behind it can be seen
-                screen.fillColumn(x, yl, yh, wallColor);
+                drawTier(parts.middle().get(), x, yl, yh, column, scale);
                 ceilingClip[x] = View.HEIGHT;
                 floorClip[x] = -1;
             } else {
                 // A line with two sides: what is farther can be seen between its upper wall and its step
-                if (parts.hasUpper()) {
+                if (parts.upper().isPresent()) {
                     int mid = Math.min(high.rowOver(), floorClip[x] - 1);
-                    screen.fillColumn(x, yl, mid, wallColor);
+                    drawTier(parts.upper().get(), x, yl, mid, column, scale);
                     ceilingClip[x] = Math.max(mid, yl - 1);
                 } else if (parts.marksCeiling()) {
                     ceilingClip[x] = yl - 1;
                 }
 
-                if (parts.hasLower()) {
+                if (parts.lower().isPresent()) {
                     int mid = Math.max(low.rowUnder(), ceilingClip[x] + 1);
-                    screen.fillColumn(x, mid, yh, wallColor);
+                    drawTier(parts.lower().get(), x, mid, yh, column, scale);
                     floorClip[x] = Math.min(mid, yh + 1);
                 } else if (parts.marksFloor()) {
                     floorClip[x] = yh + 1;
                 }
             }
 
+            scale += scaleStep;
             top.next();
             bottom.next();
             high.next();
             low.next();
         }
+    }
+
+    private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int scale) {
+        Draw.column(screen, x, first, last, new TexturedColumn(tier.texture(), column, tier.textureTop(), scale));
+    }
+
+    /**
+     * The column of the texture seen in a direction, measured from the one that goes straight to the wall: what the ray
+     * goes along the wall from the point in front of the camera is tan(direction) * distance.
+     */
+    private static int textureColumn(int direction, int distance, int textureOffset) {
+        // Along the wall, or past its end: the original reads outside its table here
+        if (Angle.compare(direction + Angle.ANG90, Angle.ANG180) >= 0) {
+            return textureOffset >> Fixed.FRAC_BITS;
+        }
+
+        return (textureOffset - Fixed.mul(Tables.tangent(direction), distance)) >> Fixed.FRAC_BITS;
     }
 
     /**
@@ -267,23 +297,6 @@ public final class Walls {
     /** From 0, dark, to 15. */
     private static int lightOf(Sector sector) {
         return Math.clamp(sector.lightLevel() / 16, 0, 15);
-    }
-
-    /**
-     * A gray for the light of the sector, until there are textures. Like in the original, walls that go from east to
-     * west are a bit darker and those from north to south a bit lighter, so that corners can be seen.
-     */
-    private static int wallColor(Seg seg, Sector front) {
-        int light = front.lightLevel() / 16;
-
-        if (seg.start().y() == seg.end().y()) {
-            light--;
-        } else if (seg.start().x() == seg.end().x()) {
-            light++;
-        }
-
-        // The grays of the palette go from 80, the lightest, to 111
-        return 110 - 2 * Math.clamp(light, 0, 15);
     }
 
     /** The browns of the palette go from 64, the lightest, to 79. */

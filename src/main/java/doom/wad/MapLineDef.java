@@ -18,6 +18,12 @@ public record MapLineDef(int start, int end, int flags, int special, int tag, in
     /** ML_TWOSIDED: there is floor on both sides, so it is not a solid wall. */
     public static final int TWO_SIDED = 4;
 
+    /** ML_DONTPEGTOP: the upper texture starts at the ceiling in front, instead of moving with the one behind. */
+    public static final int UPPER_UNPEGGED = 8;
+
+    /** ML_DONTPEGBOTTOM: the lower and middle textures are lined up from the bottom. */
+    public static final int LOWER_UNPEGGED = 16;
+
     public boolean isTwoSided() {
         return (flags & TWO_SIDED) != 0;
     }
