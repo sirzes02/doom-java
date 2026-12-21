@@ -36,7 +36,8 @@ class DrawTest {
     void stretchesAColumnOfATexture() {
         Screen screen = new Screen();
         // Twice as large: half a row of the texture for each one of the screen, with its row 10 at the center
-        Draw.column(screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.FRAC_UNIT, plus(100)));
+        Draw.column(
+                screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.FRAC_UNIT / 2, plus(100)));
         assertEquals(0, screen.pixel(7, 89));
         assertEquals(105, screen.pixel(7, 90));
         assertEquals(110, screen.pixel(7, 100));
