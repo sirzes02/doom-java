@@ -14,11 +14,7 @@ import doom.video.Screen;
 import java.util.Arrays;
 import java.util.Optional;
 
-/**
- * Draws one picture of a level. For now its floors, ceilings and sky have plain colors. The original only marks where
- * floors and ceilings go (visplanes) and draws them after the walls; here they are painted at once, until there are
- * flats.
- */
+/** Draws one picture of a level: its walls and then the floors, ceilings and sky that are seen between them. */
 public final class Walls {
 
     /** HEIGHTBITS: rows keep 12 bits of fraction, not 16, so that walls far above or below the screen fit. */
@@ -32,9 +28,6 @@ public final class Walls {
     private static final int LARGEST_SCALE = 64 * Fixed.FRAC_UNIT;
     private static final int SMALLEST_SCALE = 256;
 
-    /** Light blue. */
-    private static final int SKY_COLOR = 195;
-
     private final View view;
     private final Graphics graphics;
     private final Screen screen;
@@ -46,18 +39,27 @@ public final class Walls {
     /** floorclip: and the first one they took from below. */
     private final int[] floorClip = new int[View.WIDTH];
 
+    private final Planes planes;
+
+    /** floorplane and ceilingplane: where the walls of the subsector being drawn put its floor and its ceiling. */
+    private Plane floorPlane;
+
+    private Plane ceilingPlane;
+
     public Walls(View view, Graphics graphics, Screen screen) {
         this.view = view;
         this.graphics = graphics;
         this.screen = screen;
+        this.planes = new Planes(view, graphics, screen);
     }
 
-    /** R_RenderBSPNode: the subsectors from near to far, until the screen is full. */
+    /** R_RenderBSPNode and R_DrawPlanes: the subsectors from near to far, until the screen is full; then the planes. */
     public void draw(Level level) {
         clipper.clear();
         // R_ClearPlanes: no row is taken yet
         Arrays.fill(ceilingClip, -1);
         Arrays.fill(floorClip, View.HEIGHT);
+        planes.clear();
 
         for (int number : level.bsp().nearToFar(view.camera().x(), view.camera().y())) {
             if (clipper.isFull()) {
@@ -65,11 +67,18 @@ public final class Walls {
             }
 
             SubSector subSector = level.subSectors().get(number);
+            Sector sector = subSector.sector();
+            // R_Subsector. The original finds no plane for a floor above the eyes or a ceiling under them; here it is
+            // found, but no wall reserves columns in it, so nothing of it is drawn
+            floorPlane = planes.find(sector.floorHeight(), sector.floorPicture(), sector.lightLevel());
+            ceilingPlane = planes.find(sector.ceilingHeight(), sector.ceilingPicture(), sector.lightLevel());
 
             for (Seg seg : subSector.segs()) {
-                addSeg(seg, subSector.sector());
+                addSeg(seg, sector);
             }
         }
+
+        planes.draw();
     }
 
     /** R_AddLine, its last part. */
@@ -209,8 +218,15 @@ public final class Walls {
         Edge bottom = new Edge(parts.bottom(), scale, scaleStep);
         Edge high = new Edge(parts.high(), scale, scaleStep);
         Edge low = new Edge(parts.low(), scale, scaleStep);
-        int ceilingColor = ceilingColor(front);
-        int floorColor = floorColor(front);
+
+        // R_CheckPlane
+        if (parts.marksCeiling()) {
+            ceilingPlane = planes.check(ceilingPlane, range.first(), range.last());
+        }
+
+        if (parts.marksFloor()) {
+            floorPlane = planes.check(floorPlane, range.first(), range.last());
+        }
 
         for (int x = range.first(); x <= range.last(); x++) {
             // The first and the last row of the wall, without going into the rows other walls already took
@@ -218,26 +234,29 @@ public final class Walls {
             int yh = Math.min(bottom.rowOver(), floorClip[x] - 1);
 
             if (parts.marksCeiling()) {
-                screen.fillColumn(x, ceilingClip[x] + 1, Math.min(yl - 1, floorClip[x] - 1), ceilingColor);
+                ceilingPlane.setRows(x, ceilingClip[x] + 1, Math.min(yl - 1, floorClip[x] - 1));
             }
 
             if (parts.marksFloor()) {
-                screen.fillColumn(x, Math.max(yh + 1, ceilingClip[x] + 1), floorClip[x] - 1, floorColor);
+                floorPlane.setRows(x, Math.max(yh + 1, ceilingClip[x] + 1), floorClip[x] - 1);
             }
 
             int column = textureColumn(camera.angle() + view.angleOf(x) - normal, distance, textureOffset);
             ColorMap colors = graphics.lights().forWall(light, scale);
+            // dc_iscale: how far down the texture each row of the screen goes, 1 / scale. 0xffffffff is the largest
+            // unsigned int, because 2 to the 32 does not fit
+            int step = Integer.divideUnsigned(0xffffffff, scale);
 
             if (parts.middle().isPresent()) {
                 // A line with one side: nothing behind it can be seen
-                drawTier(parts.middle().get(), x, yl, yh, column, scale, colors);
+                drawTier(parts.middle().get(), x, yl, yh, column, step, colors);
                 ceilingClip[x] = View.HEIGHT;
                 floorClip[x] = -1;
             } else {
                 // A line with two sides: what is farther can be seen between its upper wall and its step
                 if (parts.upper().isPresent()) {
                     int mid = Math.min(high.rowOver(), floorClip[x] - 1);
-                    drawTier(parts.upper().get(), x, yl, mid, column, scale, colors);
+                    drawTier(parts.upper().get(), x, yl, mid, column, step, colors);
                     ceilingClip[x] = Math.max(mid, yl - 1);
                 } else if (parts.marksCeiling()) {
                     ceilingClip[x] = yl - 1;
@@ -245,7 +264,7 @@ public final class Walls {
 
                 if (parts.lower().isPresent()) {
                     int mid = Math.max(low.rowUnder(), ceilingClip[x] + 1);
-                    drawTier(parts.lower().get(), x, mid, yh, column, scale, colors);
+                    drawTier(parts.lower().get(), x, mid, yh, column, step, colors);
                     floorClip[x] = Math.min(mid, yh + 1);
                 } else if (parts.marksFloor()) {
                     floorClip[x] = yh + 1;
@@ -260,9 +279,9 @@ public final class Walls {
         }
     }
 
-    private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int scale, ColorMap colors) {
+    private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int step, ColorMap colors) {
         Draw.column(
-                screen, x, first, last, new TexturedColumn(tier.texture(), column, tier.textureTop(), scale, colors));
+                screen, x, first, last, new TexturedColumn(tier.texture(), column, tier.textureTop(), step, colors));
     }
 
     /**
@@ -313,21 +332,6 @@ public final class Walls {
         }
 
         return Math.clamp(Fixed.div(num, den), SMALLEST_SCALE, LARGEST_SCALE);
-    }
-
-    /** From 0, dark, to 15. */
-    private static int lightOf(Sector sector) {
-        return Math.clamp(sector.lightLevel() / 16, 0, 15);
-    }
-
-    /** The browns of the palette go from 64, the lightest, to 79. */
-    private static int floorColor(Sector sector) {
-        return 79 - lightOf(sector);
-    }
-
-    /** The sky, or other browns, from 128 to 143. */
-    private static int ceilingColor(Sector sector) {
-        return sector.hasSky() ? SKY_COLOR : 143 - lightOf(sector);
     }
 
     /**

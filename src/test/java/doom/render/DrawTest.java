@@ -35,13 +35,13 @@ class DrawTest {
     @Test
     void stretchesAColumnOfATexture() {
         Screen screen = new Screen();
-        // Twice as large, with its row 10 at the center of the screen
-        Draw.column(screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.fromInt(2), plus(100)));
+        // Twice as large: half a row of the texture for each one of the screen, with its row 10 at the center
+        Draw.column(screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.FRAC_UNIT, plus(100)));
         assertEquals(0, screen.pixel(7, 89));
         assertEquals(105, screen.pixel(7, 90));
         assertEquals(110, screen.pixel(7, 100));
-        assertEquals(110, screen.pixel(7, 102)); // the step is a bit less than 1/2: 0xffffffff instead of 2 to the 32
-        assertEquals(111, screen.pixel(7, 103));
+        assertEquals(110, screen.pixel(7, 101));
+        assertEquals(111, screen.pixel(7, 102));
         assertEquals(0, screen.pixel(7, 121));
         assertEquals(0, screen.pixel(8, 100));
     }

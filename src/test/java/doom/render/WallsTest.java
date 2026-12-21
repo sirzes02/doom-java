@@ -41,10 +41,10 @@ class WallsTest {
         // To the east there is the step and, at 96 units, the wall of the second room. A unit takes 160 / 96 = 1.67
         // pixels: its ceiling is 32 above the eyes, 53 pixels, and its floor 32 below them
         Screen east = look(new TwoRooms(), 32, 0);
-        assertEquals(195, east.pixel(160, 45)); // the sky
+        assertEquals(50, east.pixel(160, 45)); // the sky
         assertEquals(30, east.pixel(160, 49));
         assertEquals(30, east.pixel(160, 151));
-        assertEquals(64, east.pixel(160, 155)); // its floor, with light 255
+        assertEquals(80, east.pixel(160, 155)); // its floor, with light 255
     }
 
     @Test
@@ -60,16 +60,16 @@ class WallsTest {
         // eyes, 85 pixels, and the ceiling 32 over them
         Screen east = look(new TwoRooms().stepUpper("DOOR"), 4, 0);
         assertEquals(40, east.pixel(160, 14)); // the upper wall ends here
-        assertEquals(195, east.pixel(160, 15));
+        assertEquals(50, east.pixel(160, 15));
         assertEquals(30, east.pixel(160, 100));
-        assertEquals(64, east.pixel(160, 185));
+        assertEquals(80, east.pixel(160, 185));
         assertEquals(20, east.pixel(160, 186)); // and here starts the step
     }
 
     @Test
     void letsTheSkyGoOnOverALowerOne() {
         Screen east = look(new TwoRooms().stepUpper("DOOR").firstCeiling("F_SKY1"), 4, 0);
-        assertEquals(195, east.pixel(160, 5));
+        assertEquals(50, east.pixel(160, 5));
     }
 
     @Test

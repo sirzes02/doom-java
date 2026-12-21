@@ -54,7 +54,7 @@ public final class TwoRooms {
      * The textures of the map, each of a single color so that tests know which one is drawn: STARTAN3 is 10, STEP1 20,
      * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. LIGHT
      * is of color 255, which the lights of TextureWad.colorMap() turn into the number of their map. FIRST is never
-     * drawn, like the first texture of any WAD.
+     * drawn, like the first texture of any WAD. SKY1 is 50, and the flats FLOOR4_8 60, CEIL3_5 70 and NUKAGE1 80.
      */
     public static Graphics graphics() {
         return Graphics.read(new WadFile(graphicsWad()));
@@ -84,7 +84,8 @@ public final class TwoRooms {
                         plain(40),
                         TextureWad.patch(columns),
                         TextureWad.patch(rowColumns),
-                        plain(255)),
+                        plain(255),
+                        plain(50)),
                 List.of(
                         TextureWad.texture("FIRST", 64, 128, TextureWad.place(0, 0, 0)),
                         TextureWad.texture("STARTAN3", 64, 128, TextureWad.place(0, 0, 0)),
@@ -93,7 +94,8 @@ public final class TwoRooms {
                         TextureWad.texture("DOOR", 64, 128, TextureWad.place(3, 0, 0)),
                         TextureWad.texture("COLUMNS", 64, 128, TextureWad.place(4, 0, 0)),
                         TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0)),
-                        TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0))),
+                        TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0)),
+                        TextureWad.texture("SKY1", 64, 128, TextureWad.place(7, 0, 0))),
                 Map.of(
                         "FLOOR4_8",
                         TextureWad.plainFlat(60),

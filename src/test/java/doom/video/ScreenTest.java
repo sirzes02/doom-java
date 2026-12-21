@@ -106,17 +106,4 @@ class ScreenTest {
         screen.drawPatch(101, 20, patch(PATCH));
         assertEquals(0, background.pixel(100, 20));
     }
-
-    @Test
-    void fillsAPieceOfAColumn() {
-        Screen screen = new Screen();
-        screen.fillColumn(7, 10, 12, 200);
-        assertEquals(0, screen.pixel(7, 9));
-        assertEquals(200, screen.pixel(7, 10));
-        assertEquals(200, screen.pixel(7, 12));
-        assertEquals(0, screen.pixel(7, 13));
-
-        screen.fillColumn(7, 50, 49, 1); // nothing
-        assertEquals(0, screen.pixel(7, 50));
-    }
 }

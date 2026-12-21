@@ -19,16 +19,13 @@ public final class Draw {
             return;
         }
 
-        // dc_iscale: how far down the texture each row of the screen goes, 1 / scale. 0xffffffff is the largest
-        // unsigned int, because 2 to the 32 does not fit
-        int step = Integer.divideUnsigned(0xffffffff, source.scale());
         // The row at the center of the screen is at the height of the eyes
-        int row = source.top() + (first - View.CENTER_Y) * step;
+        int row = source.top() + (first - View.CENTER_Y) * source.step();
 
         for (int y = first; y <= last; y++) {
             screen.setPixel(
                     x, y, source.colors().apply(source.texture().pixel(source.column(), row >> Fixed.FRAC_BITS)));
-            row += step;
+            row += source.step();
         }
     }
 
