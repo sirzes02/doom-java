@@ -50,4 +50,17 @@ class LightsTest {
                 () -> new Lights(
                         new WadFile(new WadBuilder().lump("COLORMAP", "short").build())));
     }
+
+    @Test
+    void getDarkerOnAFloorThatIsFartherAway() {
+        Lights lights = lights();
+        // Light 8 starts at map 28
+        assertEquals(0, lights.forPlane(8, 0).apply(255));
+        assertEquals(17, lights.forPlane(8, Fixed.fromInt(100)).apply(255)); // up to 112: scale 160 / 112, 22 steps
+        assertEquals(17, lights.forPlane(8, Fixed.fromInt(111)).apply(255));
+        assertEquals(18, lights.forPlane(8, Fixed.fromInt(112)).apply(255)); // up to 128: 20 steps
+        assertEquals(28, lights.forPlane(8, Fixed.fromInt(3000)).apply(255));
+        assertEquals(28, lights.forPlane(8, -1).apply(255)); // one that did not fit
+        assertEquals(0, lights.full().apply(255));
+    }
 }

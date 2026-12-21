@@ -3,7 +3,9 @@ package doom.testsupport;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** WADs with patches and textures made of letters: each pixel is the code of a letter. */
 public final class TextureWad {
@@ -62,8 +64,16 @@ public final class TextureWad {
         return texture.array();
     }
 
-    /** A WAD with these patches, called P0, P1..., listed in PNAMES, these textures in TEXTURE1, and colorMap(). */
+    /** A WAD with these patches and textures, as {@link #wad(List, List, Map)}, and no flats. */
     public static byte[] wad(List<byte[]> patches, List<byte[]> textures) {
+        return wad(patches, textures, Map.of());
+    }
+
+    /**
+     * A WAD with these patches, called P0, P1..., listed in PNAMES, these textures in TEXTURE1, colorMap(), and these
+     * flats between F_START and F_END.
+     */
+    public static byte[] wad(List<byte[]> patches, List<byte[]> textures, Map<String, byte[]> flats) {
         ByteBuffer names = ByteBuffer.allocate(4 + 8 * patches.size()).order(ByteOrder.LITTLE_ENDIAN);
         names.putInt(patches.size());
 
@@ -94,6 +104,10 @@ public final class TextureWad {
             wad.lump("P" + i, patches.get(i));
         }
 
+        wad.lump("F_START", new byte[0]);
+        flats.forEach(wad::lump);
+        wad.lump("F_END", new byte[0]);
+
         return wad.build();
     }
 
@@ -121,5 +135,12 @@ public final class TextureWad {
         }
 
         return maps;
+    }
+
+    /** A flat of a single color. */
+    public static byte[] plainFlat(int color) {
+        byte[] flat = new byte[64 * 64];
+        Arrays.fill(flat, (byte) color);
+        return flat;
     }
 }

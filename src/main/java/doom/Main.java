@@ -18,8 +18,14 @@ import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.Sector;
 import doom.render.Camera;
+import doom.render.ColorMap;
+import doom.render.Draw;
+import doom.render.Flat;
+import doom.render.Flats;
 import doom.render.Graphics;
+import doom.render.Lights;
 import doom.render.Texture;
+import doom.render.TexturedSpan;
 import doom.render.Textures;
 import doom.render.View;
 import doom.render.Walls;
@@ -63,6 +69,7 @@ public final class Main {
             Optional<String> map = arguments.valueAfter("-map");
             Optional<String> patch = arguments.valueAfter("-patch");
             Optional<String> texture = arguments.valueAfter("-texture");
+            Optional<String> flat = arguments.valueAfter("-flat");
 
             if (arguments.has("-lumps")) {
                 listLump(wad);
@@ -77,6 +84,8 @@ public final class Main {
                     writePpm(patch.get(), drawPatch(wad, patch.get()), palette);
                 } else if (texture.isPresent()) {
                     writePpm(texture.get(), drawTexture(wad, texture.get()), palette);
+                } else if (flat.isPresent()) {
+                    writePpm(flat.get(), drawFlat(wad, flat.get()), palette);
                 } else {
                     run(wad, palette);
                 }
@@ -219,6 +228,24 @@ public final class Main {
             for (int y = 0; y < Texture.ROWS; y++) {
                 screen.setPixel(x, y, texture.pixel(x, y));
             }
+        }
+
+        return screen;
+    }
+
+    /** A screen covered with a flat, as a floor seen from straight above: a span for each row. */
+    private static Screen drawFlat(WadFile wad, String name) {
+        Flat flat = new Flats(wad).find(name);
+        ColorMap full = new Lights(wad).full();
+        Screen screen = new Screen();
+
+        for (int y = 0; y < Screen.HEIGHT; y++) {
+            Draw.span(
+                    screen,
+                    y,
+                    0,
+                    Screen.WIDTH - 1,
+                    new TexturedSpan(flat, 0, y << Fixed.FRAC_BITS, Fixed.FRAC_UNIT, 0, full));
         }
 
         return screen;

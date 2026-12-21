@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A WAD with the map E1M1: two rooms of 64x64 side by side, joined by a step of 8. Only with the walls the tests need.
@@ -92,7 +93,14 @@ public final class TwoRooms {
                         TextureWad.texture("DOOR", 64, 128, TextureWad.place(3, 0, 0)),
                         TextureWad.texture("COLUMNS", 64, 128, TextureWad.place(4, 0, 0)),
                         TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0)),
-                        TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0))));
+                        TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0))),
+                Map.of(
+                        "FLOOR4_8",
+                        TextureWad.plainFlat(60),
+                        "CEIL3_5",
+                        TextureWad.plainFlat(70),
+                        "NUKAGE1",
+                        TextureWad.plainFlat(80)));
     }
 
     /** A patch of 64x128 of a single color. */

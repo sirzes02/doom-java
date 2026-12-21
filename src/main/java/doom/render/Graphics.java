@@ -5,10 +5,10 @@ package doom.render;
 import doom.wad.WadFile;
 
 /** What the renderer needs from the WAD, the same for all the maps (R_InitData). */
-public record Graphics(Textures textures, Lights lights) {
+public record Graphics(Textures textures, Flats flats, Lights lights) {
 
     /** IllegalArgumentException if a lump is missing or damaged. */
     public static Graphics read(WadFile wad) {
-        return new Graphics(new Textures(wad), new Lights(wad));
+        return new Graphics(new Textures(wad), new Flats(wad), new Lights(wad));
     }
 }

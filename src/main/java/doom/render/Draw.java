@@ -31,4 +31,20 @@ public final class Draw {
             row += step;
         }
     }
+
+    /**
+     * R_DrawSpan: the columns from first to last, both included, of row y of the screen. They have to be inside the
+     * screen. The original draws at least one pixel even if first is after last; this one draws none.
+     */
+    public static void span(Screen screen, int y, int first, int last, TexturedSpan source) {
+        int xFrac = source.x();
+        int yFrac = source.y();
+
+        for (int x = first; x <= last; x++) {
+            int color = source.flat().pixel(xFrac >> Fixed.FRAC_BITS, yFrac >> Fixed.FRAC_BITS);
+            screen.setPixel(x, y, source.colors().apply(color));
+            xFrac += source.stepX();
+            yFrac += source.stepY();
+        }
+    }
 }
