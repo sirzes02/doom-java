@@ -26,7 +26,8 @@ public final class Draw {
         int row = source.top() + (first - View.CENTER_Y) * step;
 
         for (int y = first; y <= last; y++) {
-            screen.setPixel(x, y, source.texture().pixel(source.column(), row >> Fixed.FRAC_BITS));
+            screen.setPixel(
+                    x, y, source.colors().apply(source.texture().pixel(source.column(), row >> Fixed.FRAC_BITS)));
             row += step;
         }
     }

@@ -1,5 +1,6 @@
 package doom.testsupport;
 
+import doom.render.Graphics;
 import doom.render.Textures;
 import doom.wad.WadFile;
 import java.io.ByteArrayOutputStream;
@@ -30,6 +31,9 @@ public final class TwoRooms {
     private String firstCeiling = "CEIL3_5";
     private int secondFloor = 8;
     private int secondCeiling = 72;
+    private int firstLight = 160;
+    private String farWall = "BROWN1";
+    private int secondLight = 255;
 
     public static byte[] wad() {
         return new TwoRooms().build();
@@ -40,12 +44,22 @@ public final class TwoRooms {
         return new TwoRooms().build(emptied);
     }
 
+    /** The textures of the map, as in {@link #graphics()}. */
+    public static Textures textures() {
+        return new Textures(new WadFile(graphicsWad()));
+    }
+
     /**
      * The textures of the map, each of a single color so that tests know which one is drawn: STARTAN3 is 10, STEP1 20,
-     * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. FIRST
-     * is never drawn, like the first texture of any WAD.
+     * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. LIGHT
+     * is of color 255, which the lights of TextureWad.colorMap() turn into the number of their map. FIRST is never
+     * drawn, like the first texture of any WAD.
      */
-    public static Textures textures() {
+    public static Graphics graphics() {
+        return Graphics.read(new WadFile(graphicsWad()));
+    }
+
+    private static byte[] graphicsWad() {
         String[] columns = new String[64];
 
         for (int i = 0; i < columns.length; i++) {
@@ -61,14 +75,15 @@ public final class TwoRooms {
         String[] rowColumns = new String[64];
         Arrays.fill(rowColumns, rows.toString());
 
-        return new Textures(new WadFile(TextureWad.wad(
+        return TextureWad.wad(
                 List.of(
                         plain(10),
                         plain(20),
                         plain(30),
                         plain(40),
                         TextureWad.patch(columns),
-                        TextureWad.patch(rowColumns)),
+                        TextureWad.patch(rowColumns),
+                        plain(255)),
                 List.of(
                         TextureWad.texture("FIRST", 64, 128, TextureWad.place(0, 0, 0)),
                         TextureWad.texture("STARTAN3", 64, 128, TextureWad.place(0, 0, 0)),
@@ -76,7 +91,8 @@ public final class TwoRooms {
                         TextureWad.texture("BROWN1", 64, 128, TextureWad.place(2, 0, 0)),
                         TextureWad.texture("DOOR", 64, 128, TextureWad.place(3, 0, 0)),
                         TextureWad.texture("COLUMNS", 64, 128, TextureWad.place(4, 0, 0)),
-                        TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0))))));
+                        TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0)),
+                        TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0))));
     }
 
     /** A patch of 64x128 of a single color. */
@@ -147,6 +163,24 @@ public final class TwoRooms {
         return this;
     }
 
+    /** The light of the first room, from 0 to 255. */
+    public TwoRooms firstLight(int light) {
+        firstLight = light;
+        return this;
+    }
+
+    /** The texture of the second room's east wall. */
+    public TwoRooms farWall(String texture) {
+        farWall = texture;
+        return this;
+    }
+
+    /** The light of the second room, from 0 to 255. */
+    public TwoRooms secondLight(int light) {
+        secondLight = light;
+        return this;
+    }
+
     public byte[] build() {
         return build("");
     }
@@ -177,7 +211,7 @@ public final class TwoRooms {
                 .shorts(16, -8)
                 .name("-")
                 .name("-")
-                .name("BROWN1")
+                .name(farWall)
                 .shorts(1); // the second room
         Bytes vertexes = new Bytes().shorts(0, 0, 0, 64, 64, 64, 64, 0, 128, 64, 128, 0);
         Bytes segs = new Bytes()
@@ -192,11 +226,11 @@ public final class TwoRooms {
                 .shorts(0, firstCeilingHeight)
                 .name("FLOOR4_8")
                 .name(firstCeiling)
-                .shorts(160, 0, 0)
+                .shorts(firstLight, 0, 0)
                 .shorts(secondFloor, secondCeiling)
                 .name("NUKAGE1")
                 .name("F_SKY1")
-                .shorts(255, 7, 5);
+                .shorts(secondLight, 7, 5);
 
         WadBuilder wad = new WadBuilder().lump("E1M1", "");
         add(wad, emptied, "THINGS", things);

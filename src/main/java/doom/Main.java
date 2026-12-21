@@ -18,6 +18,7 @@ import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.Sector;
 import doom.render.Camera;
+import doom.render.Graphics;
 import doom.render.Texture;
 import doom.render.Textures;
 import doom.render.View;
@@ -90,14 +91,14 @@ public final class Main {
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
         Level level = MapLoader.load(wad, "E1M1");
-        Textures textures = new Textures(wad);
+        Graphics graphics = Graphics.read(wad);
         MapThing start = playerStart(level);
         // Things only look in 8 directions (P_SpawnPlayer)
         FreeWalk walk =
                 new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), Angle.ANG45 * (start.angle() / 45));
         Screen screen = new Screen();
         View view = new View();
-        Walls walls = new Walls(view, textures, screen);
+        Walls walls = new Walls(view, graphics, screen);
         Window window = Window.open("DOOM");
         window.setPalette(palette);
         Keyboard keyboard = new Keyboard();

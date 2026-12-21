@@ -20,7 +20,7 @@ class WallsTest {
         View view = new View();
         view.setCamera(new Camera(Fixed.fromInt(x), Fixed.fromInt(32), Fixed.fromInt(40), angle));
         Screen screen = new Screen();
-        new Walls(view, TwoRooms.textures(), screen).draw(MapLoader.load(new WadFile(rooms.build()), "E1M1"));
+        new Walls(view, TwoRooms.graphics(), screen).draw(MapLoader.load(new WadFile(rooms.build()), "E1M1"));
         return screen;
     }
 
@@ -118,5 +118,18 @@ class WallsTest {
         TwoRooms step = new TwoRooms().stepLower("ROWS").secondFloor(50);
         assertEquals(10, look(step, 32, 0).pixel(160, 102));
         assertEquals(88, look(step.stepFlags(MapLineDef.LOWER_UNPEGGED), 32, 0).pixel(160, 102));
+    }
+
+    @Test
+    void wallsAreDarkerWithLessLightAndFartherAway() {
+        // Light 6, and 1 more for going from south to north: it starts at map 32. At 32 units, the lightest: 23 less
+        TwoRooms rooms = new TwoRooms().wall("LIGHT").farWall("LIGHT").firstLight(96);
+        assertEquals(9, look(rooms, 32, Angle.ANG180).pixel(160, 100));
+        assertEquals(13, look(rooms.firstLight(80), 32, Angle.ANG180).pixel(160, 100));
+
+        // The wall of the other room, light 8 and 1 more, from map 24: at 96 units 13 lighter, at 124 units 10
+        rooms.secondLight(128);
+        assertEquals(11, look(rooms, 32, 0).pixel(160, 100));
+        assertEquals(14, look(rooms, 4, 0).pixel(160, 100));
     }
 }

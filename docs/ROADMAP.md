@@ -45,9 +45,9 @@ At the end: walking through E1M1 in 3D, without collisions.
 
 - [ ] `r_defs.h`, `r_state.h`, `r_local.h`, `d_textur.h` → `doom.play` for the map (Level, Sector, Line...), the rest in `doom.render`
 - [ ] `p_setup` → `doom.play.MapLoader`: what the renderer uses; the block map, the reject table and the things come in phase 6
-- [ ] `r_data` → `doom.render.Textures`: the textures are done; flats, colormaps and sprites come later
-- [ ] `r_draw` → `doom.render.Draw`: the wall column is done; spans and light come next
-- [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist and R_ScaleFromGlobalAngle are done
+- [ ] `r_data` → `doom.render.Textures` and `Lights`: the textures and the colormaps are done; flats and sprites come later
+- [ ] `r_draw` → `doom.render.Draw`: the wall column with its light is done; spans come next
+- [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist, R_ScaleFromGlobalAngle and the light tables of the walls (scalelight, in `Lights`) are done
 - [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors and R_AddLine (`ColumnClipper`, windows, empty lines) are done; skipping what is out of view comes next
 - [ ] `r_segs` → `doom.render.Walls` and `WallParts`: textured walls of one and two sides, lined up with their offsets and pegging flags; light comes next
 - [ ] `r_plane`, `r_sky` → `doom.render.Planes`: floors, ceilings and sky

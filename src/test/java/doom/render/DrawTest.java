@@ -21,16 +21,27 @@ class DrawTest {
         return new Texture(1, Texture.ROWS, pixels);
     }
 
+    /** A light that gives 100 more to each color. */
+    private static ColorMap plus100() {
+        byte[] colors = new byte[ColorMap.SIZE];
+
+        for (int color = 0; color < colors.length; color++) {
+            colors[color] = (byte) (color + 100);
+        }
+
+        return new ColorMap(colors);
+    }
+
     @Test
     void stretchesAColumnOfATexture() {
         Screen screen = new Screen();
         // Twice as large, with its row 10 at the center of the screen
-        Draw.column(screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.fromInt(2)));
+        Draw.column(screen, 7, 90, 120, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.fromInt(2), plus100()));
         assertEquals(0, screen.pixel(7, 89));
-        assertEquals(5, screen.pixel(7, 90));
-        assertEquals(10, screen.pixel(7, 100));
-        assertEquals(10, screen.pixel(7, 102)); // the step is a bit less than 1/2: 0xffffffff instead of 2 to the 32
-        assertEquals(11, screen.pixel(7, 103));
+        assertEquals(105, screen.pixel(7, 90));
+        assertEquals(110, screen.pixel(7, 100));
+        assertEquals(110, screen.pixel(7, 102)); // the step is a bit less than 1/2: 0xffffffff instead of 2 to the 32
+        assertEquals(111, screen.pixel(7, 103));
         assertEquals(0, screen.pixel(7, 121));
         assertEquals(0, screen.pixel(8, 100));
     }
@@ -38,14 +49,14 @@ class DrawTest {
     @Test
     void repeatsTheTextureEvery128Rows() {
         Screen screen = new Screen();
-        Draw.column(screen, 9, 100, 100, new TexturedColumn(rows(), 0, Fixed.fromInt(130), Fixed.FRAC_UNIT));
-        assertEquals(2, screen.pixel(9, 100));
+        Draw.column(screen, 9, 100, 100, new TexturedColumn(rows(), 0, Fixed.fromInt(130), Fixed.FRAC_UNIT, plus100()));
+        assertEquals(102, screen.pixel(9, 100));
     }
 
     @Test
     void drawsNothingIfTheFirstRowIsBelowTheLast() {
         Screen screen = new Screen();
-        Draw.column(screen, 8, 100, 99, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.FRAC_UNIT));
+        Draw.column(screen, 8, 100, 99, new TexturedColumn(rows(), 0, Fixed.fromInt(10), Fixed.FRAC_UNIT, plus100()));
         assertEquals(0, screen.pixel(8, 100));
     }
 }

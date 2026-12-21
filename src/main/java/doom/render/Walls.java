@@ -15,9 +15,9 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Draws one picture of a level. For now its walls have no light, and floors, ceilings and the sky have plain colors.
- * The original only marks where floors and ceilings go (visplanes) and draws them after the walls; here they are
- * painted at once, until there are flats.
+ * Draws one picture of a level. For now its floors, ceilings and sky have plain colors. The original only marks where
+ * floors and ceilings go (visplanes) and draws them after the walls; here they are painted at once, until there are
+ * flats.
  */
 public final class Walls {
 
@@ -36,7 +36,7 @@ public final class Walls {
     private static final int SKY_COLOR = 195;
 
     private final View view;
-    private final Textures textures;
+    private final Graphics graphics;
     private final Screen screen;
     private final ColumnClipper clipper = new ColumnClipper();
 
@@ -46,9 +46,9 @@ public final class Walls {
     /** floorclip: and the first one they took from below. */
     private final int[] floorClip = new int[View.WIDTH];
 
-    public Walls(View view, Textures textures, Screen screen) {
+    public Walls(View view, Graphics graphics, Screen screen) {
         this.view = view;
-        this.textures = textures;
+        this.graphics = graphics;
         this.screen = screen;
     }
 
@@ -203,7 +203,8 @@ public final class Walls {
             scaleStep = (lastScale - scale) / (range.last() - range.first());
         }
 
-        WallParts parts = WallParts.of(seg, front, camera.z(), textures);
+        WallParts parts = WallParts.of(seg, front, camera.z(), graphics.textures());
+        int light = wallLight(seg, front);
         Edge top = new Edge(parts.top(), scale, scaleStep);
         Edge bottom = new Edge(parts.bottom(), scale, scaleStep);
         Edge high = new Edge(parts.high(), scale, scaleStep);
@@ -225,17 +226,18 @@ public final class Walls {
             }
 
             int column = textureColumn(camera.angle() + view.angleOf(x) - normal, distance, textureOffset);
+            ColorMap colors = graphics.lights().forWall(light, scale);
 
             if (parts.middle().isPresent()) {
                 // A line with one side: nothing behind it can be seen
-                drawTier(parts.middle().get(), x, yl, yh, column, scale);
+                drawTier(parts.middle().get(), x, yl, yh, column, scale, colors);
                 ceilingClip[x] = View.HEIGHT;
                 floorClip[x] = -1;
             } else {
                 // A line with two sides: what is farther can be seen between its upper wall and its step
                 if (parts.upper().isPresent()) {
                     int mid = Math.min(high.rowOver(), floorClip[x] - 1);
-                    drawTier(parts.upper().get(), x, yl, mid, column, scale);
+                    drawTier(parts.upper().get(), x, yl, mid, column, scale, colors);
                     ceilingClip[x] = Math.max(mid, yl - 1);
                 } else if (parts.marksCeiling()) {
                     ceilingClip[x] = yl - 1;
@@ -243,7 +245,7 @@ public final class Walls {
 
                 if (parts.lower().isPresent()) {
                     int mid = Math.max(low.rowUnder(), ceilingClip[x] + 1);
-                    drawTier(parts.lower().get(), x, mid, yh, column, scale);
+                    drawTier(parts.lower().get(), x, mid, yh, column, scale, colors);
                     floorClip[x] = Math.min(mid, yh + 1);
                 } else if (parts.marksFloor()) {
                     floorClip[x] = yh + 1;
@@ -258,8 +260,9 @@ public final class Walls {
         }
     }
 
-    private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int scale) {
-        Draw.column(screen, x, first, last, new TexturedColumn(tier.texture(), column, tier.textureTop(), scale));
+    private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int scale, ColorMap colors) {
+        Draw.column(
+                screen, x, first, last, new TexturedColumn(tier.texture(), column, tier.textureTop(), scale, colors));
     }
 
     /**
@@ -273,6 +276,24 @@ public final class Walls {
         }
 
         return (textureOffset - Fixed.mul(Tables.tangent(direction), distance)) >> Fixed.FRAC_BITS;
+    }
+
+    /**
+     * lightnum: the light level of a wall. Those that go from east to west are a bit darker and those from north to
+     * south a bit lighter, so that corners can be seen. The flash of the weapon (extralight) comes with the player.
+     */
+    private static int wallLight(Seg seg, Sector front) {
+        int light = front.lightLevel() >> Lights.LIGHT_SEG_SHIFT;
+
+        if (seg.start().y() == seg.end().y()) {
+            return light - 1;
+        }
+
+        if (seg.start().x() == seg.end().x()) {
+            return light + 1;
+        }
+
+        return light;
     }
 
     /**

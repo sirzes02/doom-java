@@ -34,7 +34,7 @@ public final class TextureWad {
         for (String column : columns) {
             // Its row, its length, an unused byte, the pixels, another unused byte, and the end of the column
             patch.put((byte) 0).put((byte) column.length()).put((byte) 0);
-            patch.put(column.getBytes(StandardCharsets.US_ASCII));
+            patch.put(column.getBytes(StandardCharsets.ISO_8859_1));
             patch.put((byte) 0).put((byte) 0xff);
         }
 
@@ -62,7 +62,7 @@ public final class TextureWad {
         return texture.array();
     }
 
-    /** A WAD with these patches, called P0, P1..., listed in PNAMES, and these textures in TEXTURE1. */
+    /** A WAD with these patches, called P0, P1..., listed in PNAMES, these textures in TEXTURE1, and colorMap(). */
     public static byte[] wad(List<byte[]> patches, List<byte[]> textures) {
         ByteBuffer names = ByteBuffer.allocate(4 + 8 * patches.size()).order(ByteOrder.LITTLE_ENDIAN);
         names.putInt(patches.size());
@@ -85,7 +85,10 @@ public final class TextureWad {
 
         textures.forEach(directory::put);
 
-        WadBuilder wad = new WadBuilder().lump("PNAMES", names.array()).lump("TEXTURE1", directory.array());
+        WadBuilder wad = new WadBuilder()
+                .lump("PNAMES", names.array())
+                .lump("COLORMAP", colorMap())
+                .lump("TEXTURE1", directory.array());
 
         for (int i = 0; i < patches.size(); i++) {
             wad.lump("P" + i, patches.get(i));
@@ -100,5 +103,23 @@ public final class TextureWad {
         byte[] letters = text.getBytes(StandardCharsets.US_ASCII);
         System.arraycopy(letters, 0, name, 0, letters.length);
         return name;
+    }
+
+    /**
+     * A COLORMAP of 34 maps where the lights change nothing, except color 255: it becomes the number of the map, to
+     * know which one is used.
+     */
+    public static byte[] colorMap() {
+        byte[] maps = new byte[34 * 256];
+
+        for (int map = 0; map < 34; map++) {
+            for (int color = 0; color < 255; color++) {
+                maps[map * 256 + color] = (byte) color;
+            }
+
+            maps[map * 256 + 255] = (byte) map;
+        }
+
+        return maps;
     }
 }
