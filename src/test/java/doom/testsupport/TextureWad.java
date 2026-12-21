@@ -1,5 +1,6 @@
 package doom.testsupport;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -14,32 +15,59 @@ public final class TextureWad {
 
     /** A patch where each text is a column, from top to bottom: a single post of up to 254 pixels. */
     public static byte[] patch(String... columns) {
-        int width = columns.length;
-        int postsSize = 0;
+        return makePatch(-1, columns);
+    }
 
-        for (String column : columns) {
-            postsSize += column.length() + 5;
+    /** The same, without the pixels of color {@code hole}: each run between two holes is a post. */
+    public static byte[] patchWithHoles(char hole, String... columns) {
+        return makePatch(hole, columns);
+    }
+
+    private static byte[] makePatch(int hole, String[] columns) {
+        int width = columns.length;
+        int[] offsets = new int[width];
+        ByteArrayOutputStream posts = new ByteArrayOutputStream();
+
+        for (int x = 0; x < width; x++) {
+            offsets[x] = 8 + 4 * width + posts.size();
+            byte[] pixels = columns[x].getBytes(StandardCharsets.ISO_8859_1);
+            int start = 0;
+
+            while (start < pixels.length) {
+                if (Byte.toUnsignedInt(pixels[start]) == hole) {
+                    start++;
+                    continue;
+                }
+
+                int end = start;
+
+                while (end < pixels.length && Byte.toUnsignedInt(pixels[end]) != hole) {
+                    end++;
+                }
+
+                // Its row, its length, an unused byte, the pixels and another unused byte
+                posts.write(start);
+                posts.write(end - start);
+                posts.write(0);
+                posts.write(pixels, start, end - start);
+                posts.write(0);
+                start = end;
+            }
+
+            posts.write(0xff); // the end of the column
         }
 
-        ByteBuffer patch = ByteBuffer.allocate(8 + 4 * width + postsSize).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer patch = ByteBuffer.allocate(8 + 4 * width + posts.size()).order(ByteOrder.LITTLE_ENDIAN);
         patch.putShort((short) width)
                 .putShort((short) columns[0].length())
                 .putShort((short) 0)
                 .putShort((short) 0);
-        int post = 8 + 4 * width;
 
-        for (String column : columns) {
-            patch.putInt(post);
-            post += column.length() + 5;
+        for (int offset : offsets) {
+            patch.putInt(offset);
         }
 
-        for (String column : columns) {
-            // Its row, its length, an unused byte, the pixels, another unused byte, and the end of the column
-            patch.put((byte) 0).put((byte) column.length()).put((byte) 0);
-            patch.put(column.getBytes(StandardCharsets.ISO_8859_1));
-            patch.put((byte) 0).put((byte) 0xff);
-        }
-
+        patch.put(posts.toByteArray());
         return patch.array();
     }
 

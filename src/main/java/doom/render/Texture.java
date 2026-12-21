@@ -2,6 +2,8 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render;
 
+import java.util.List;
+
 /**
  * The picture of a wall, ready to be drawn: stored column after column, because walls are drawn in columns. Each column
  * has {@link #ROWS} rows, also in a shorter texture: the original reads that many without looking at the height, so
@@ -21,12 +23,16 @@ public final class Texture {
 
     private final byte[] pixels;
 
-    /** {@code pixels} has ROWS for each column. */
-    Texture(int width, int height, byte[] pixels) {
+    /** The posts of each column, for the textures with holes. */
+    private final List<List<Post>> posts;
+
+    /** {@code pixels} has ROWS for each column, and {@code posts} the posts of each column. */
+    Texture(int width, int height, byte[] pixels, List<List<Post>> posts) {
         this.width = width;
         this.height = height;
         this.widthMask = Integer.highestOneBit(width) - 1;
         this.pixels = pixels;
+        this.posts = posts;
     }
 
     /** In map units. */
@@ -45,5 +51,13 @@ public final class Texture {
      */
     public int pixel(int column, int row) {
         return Byte.toUnsignedInt(pixels[(column & widthMask) * ROWS + (row & (ROWS - 1))]);
+    }
+
+    /**
+     * The same column with its holes (R_GetColumn - 3), for textures that let see what is behind. Any column is good,
+     * like in pixel.
+     */
+    public List<Post> posts(int column) {
+        return posts.get(column & widthMask);
     }
 }

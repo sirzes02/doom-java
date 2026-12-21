@@ -30,6 +30,35 @@ public final class Draw {
     }
 
     /**
+     * R_DrawMaskedColumn: the posts of a column, only what falls between rows first and last, both included. The holes
+     * are left as they were.
+     */
+    public static void maskedColumn(Screen screen, int x, int first, int last, MaskedColumn source) {
+        int scale = source.scale();
+        // sprtopscreen: the row of the screen where row 0 of the column goes, in fixed point
+        int topScreen = View.CENTER_Y_FRAC - Fixed.mul(source.top(), scale);
+
+        for (Post post : source.posts()) {
+            int postTop = topScreen + scale * post.top();
+            int postBottom = topScreen + scale * post.length();
+            // The rows whose center the post covers, as the edges of a wall
+            int yl = Math.max((postTop + Fixed.FRAC_UNIT - 1) >> Fixed.FRAC_BITS, first);
+            int yh = Math.min((postBottom - 1) >> Fixed.FRAC_BITS, first);
+            // dc_texturemid moved to the first pixel of the post
+            int row = source.top() - (post.top() << Fixed.FRAC_BITS) + (yl - View.CENTER_Y) * source.step();
+
+            for (int y = yl; y <= yh; y++) {
+                // The step is rounded, so the first pixel can fall just above the post, or the last one just below.
+                // The original draws there what is next in memory, a loose pixel of any color; this one, the nearest
+                // pixel of the post
+                int pixel = post.pixel(Math.clamp(row >> Fixed.FRAC_BITS, 0, post.length() - 1));
+                screen.setPixel(x, y, source.colors().apply(pixel));
+                row += source.step();
+            }
+        }
+    }
+
+    /**
      * R_DrawSpan: the columns from first to last, both included, of row y of the screen. They have to be inside the
      * screen. The original draws at least one pixel even if first is after last; this one draws none.
      */

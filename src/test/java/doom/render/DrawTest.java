@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import doom.math.Fixed;
 import doom.video.Screen;
+import java.util.List;
+import java.util.StringJoiner;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +20,7 @@ class DrawTest {
             pixels[row] = (byte) row;
         }
 
-        return new Texture(1, Texture.ROWS, pixels);
+        return new Texture(1, Texture.ROWS, pixels, List.of(List.of()));
     }
 
     /** A light that gives some more to each color. */
@@ -30,6 +32,17 @@ class DrawTest {
         }
 
         return new ColorMap(colors);
+    }
+
+    /** The colors of column 7, from one row to another. */
+    private static String rows(Screen screen, int first, int last) {
+        StringJoiner rows = new StringJoiner(" ");
+
+        for (int y = first; y <= last; y++) {
+            rows.add(String.valueOf(screen.pixel(7, y)));
+        }
+
+        return rows.toString();
     }
 
     @Test
@@ -85,5 +98,22 @@ class DrawTest {
         assertEquals(64, screen.pixel(12, 5)); // 63 and 29
         assertEquals(1, screen.pixel(14, 5)); // 64 is 0 again: it is repeated
         assertEquals(0, screen.pixel(15, 5));
+    }
+
+    @Test
+    void leavesTheHolesOfAColumnAsTheyWere() {
+        // Rows 0 and 1, a hole of 2, and row 4. Twice as large, with its row 2 at the center of the screen
+        List<Post> posts = List.of(new Post(0, new byte[] {1, 2}), new Post(4, new byte[] {3}));
+        int two = Fixed.fromInt(2);
+        MaskedColumn column = new MaskedColumn(posts, two, two, Integer.divideUnsigned(0xffffffff, two), plus(100));
+
+        Screen screen = new Screen();
+        Draw.maskedColumn(screen, 7, 0, View.HEIGHT - 1, column);
+        assertEquals("0 101 101 102 102 0 0 0 0 103 103 0", rows(screen, 95, 106));
+
+        // Only what is between two rows
+        Screen cut = new Screen();
+        Draw.maskedColumn(cut, 7, 97, 104, column);
+        assertEquals("0 0 101 102 102 0 0 0 0 103 0 0", rows(cut, 95, 106));
     }
 }

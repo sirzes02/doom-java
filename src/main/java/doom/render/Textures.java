@@ -30,8 +30,6 @@ public final class Textures {
     /** A post starts with its row, its length and an unused byte. */
     private static final int POST_HEADER_SIZE = 3;
 
-    private static final int LAST_POST = 0xff;
-
     private final List<Texture> textures = new ArrayList<>();
     private final Map<String, Integer> numbers = new HashMap<>();
 
@@ -111,21 +109,22 @@ public final class Textures {
                             patch));
                 }
 
+                int[] patchCount = countPatches(width, pieces);
                 // If a name is repeated, the first one counts
                 numbers.putIfAbsent(name.toUpperCase(Locale.ROOT), textures.size());
-                textures.add(new Texture(width, height, compose(width, height, pieces)));
+                textures.add(new Texture(
+                        width,
+                        height,
+                        compose(width, height, pieces, patchCount),
+                        collectPosts(width, pieces, patchCount)));
             }
         } catch (IndexOutOfBoundsException e) {
             throw new IllegalArgumentException("damaged " + lump, e);
         }
     }
 
-    /**
-     * R_GenerateLookup and R_GenerateComposite. A column with a single patch is not composed: the original draws it
-     * from the patch itself, from its first pixel, even if the texture puts the patch higher or lower. The others are
-     * composed one after another in a block, as tall as the texture.
-     */
-    private static byte[] compose(int width, int height, List<Piece> pieces) {
+    /** R_GenerateLookup, its first part: how many patches cover each column of the texture. */
+    private static int[] countPatches(int width, List<Piece> pieces) {
         int[] patchCount = new int[width];
 
         for (Piece piece : pieces) {
@@ -133,6 +132,16 @@ public final class Textures {
                 patchCount[x]++;
             }
         }
+
+        return patchCount;
+    }
+
+    /**
+     * R_GenerateLookup and R_GenerateComposite. A column with a single patch is not composed: the original draws it
+     * from the patch itself, from its first pixel, even if the texture puts the patch higher or lower. The others are
+     * composed one after another in a block, as tall as the texture.
+     */
+    private static byte[] compose(int width, int height, List<Piece> pieces, int[] patchCount) {
         int[] blockOffsets = new int[width];
         int blockSize = 0;
 
@@ -150,10 +159,10 @@ public final class Textures {
 
         for (Piece piece : pieces) {
             for (int x = piece.first(); x < piece.end(width); x++) {
-                int column = piece.patch().getInt(PatchHeader.SIZE + (x - piece.left()) * 4);
+                int column = piece.columnOffset(x);
 
                 if (patchCount[x] > 1) {
-                    pasteColumn(piece.patch(), column, piece.top(), block, blockOffsets[x], height);
+                    pasteColumn(Post.read(piece.patch(), column), piece.top(), block, blockOffsets[x], height);
                 } else {
                     int from = column + POST_HEADER_SIZE;
                     int count = Math.min(Texture.ROWS, piece.patch().limit() - from);
@@ -171,12 +180,13 @@ public final class Textures {
         return pixels;
     }
 
-    /** R_DrawColumnInCache: puts a column of a patch over what is in the block, cutting what is out of the texture. */
-    private static void pasteColumn(ByteBuffer patch, int post, int top, byte[] block, int start, int height) {
-        while (Byte.toUnsignedInt(patch.get(post)) != LAST_POST) {
-            int length = Byte.toUnsignedInt(patch.get(post + 1));
-            int position = top + Byte.toUnsignedInt(patch.get(post));
-            int count = length;
+    /**
+     * R_DrawColumnInCache: puts the posts of a column over what is in the block, cutting what is out of the texture.
+     */
+    private static void pasteColumn(List<Post> posts, int top, byte[] block, int start, int height) {
+        for (Post post : posts) {
+            int position = top + post.top();
+            int count = post.length();
 
             // A post that starts above the texture should lose its first pixels. The original loses the last ones,
             // and so do we
@@ -190,11 +200,36 @@ public final class Textures {
             }
 
             if (count > 0) {
-                patch.get(post + POST_HEADER_SIZE, block, start + position, count);
+                post.copyTo(block, start + position, count);
             }
-
-            post += length + 4;
         }
+    }
+
+    /**
+     * The posts of each column, for the textures with holes. In a column with several patches the original reads as
+     * posts what is not: the pixels of the composed column. They are seen as stripes of any color (the "Medusa effect")
+     * and some crash the game; no map of the original has them. Here the posts of all its patches are kept, each one in
+     * its place, and the later ones are drawn over the earlier ones, as in compose.
+     */
+    private static List<List<Post>> collectPosts(int width, List<Piece> pieces, int[] patchCount) {
+        List<List<Post>> columns = new ArrayList<>();
+
+        for (int x = 0; x < width; x++) {
+            columns.add(new ArrayList<>());
+        }
+
+        for (Piece piece : pieces) {
+            for (int x = piece.first(); x < piece.end(width); x++) {
+                // As in compose, a column with a single patch does not move
+                int rows = patchCount[x] > 1 ? piece.top() : 0;
+
+                for (Post post : Post.read(piece.patch(), piece.columnOffset(x))) {
+                    columns.get(x).add(post.moved(rows));
+                }
+            }
+        }
+
+        return columns.stream().map(List::copyOf).toList();
     }
 
     /**
@@ -215,6 +250,11 @@ public final class Textures {
         /** And the one after its last, in a texture of that width. */
         int end(int textureWidth) {
             return Math.min(left + width, textureWidth);
+        }
+
+        /** Where the posts of column x of the texture start in the patch. */
+        int columnOffset(int x) {
+            return patch.getInt(PatchHeader.SIZE + (x - left) * 4);
         }
     }
 }

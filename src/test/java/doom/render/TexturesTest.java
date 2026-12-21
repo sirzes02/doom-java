@@ -107,4 +107,27 @@ class TexturesTest {
                 () -> new Textures(new WadFile(
                         TextureWad.wad(List.of(cut), List.of(texture("BAD", 1, 4, place(0, 0, 0)))))));
     }
+
+    @Test
+    void knowsItsHoles() {
+        Textures textures = new Textures(new WadFile(TextureWad.wad(
+                List.of(TextureWad.patchWithHoles('.', ".ab.", "c..d"), patch("12")),
+                List.of(
+                        texture("FIRST", 2, 4, place(0, 0, 0)),
+                        texture("HOLES", 2, 4, place(0, 0, 1)),
+                        texture("PASTED", 2, 4, place(0, 0, 0), place(1, 1, 2))))));
+        Texture holes = textures.find("HOLES").orElseThrow();
+        assertEquals(1, holes.posts(0).size());
+        assertEquals(1, holes.posts(0).get(0).top()); // a single patch does not move
+        List<Post> repeated = holes.posts(3); // column 1 again
+        assertEquals(2, repeated.size());
+        assertEquals(3, repeated.get(1).top());
+        assertEquals('d', repeated.get(1).pixel(0));
+
+        // With two patches, the posts of both, each one in its place
+        List<Post> pasted = textures.find("PASTED").orElseThrow().posts(1);
+        assertEquals(3, pasted.size());
+        assertEquals(2, pasted.get(2).top());
+        assertEquals('1', pasted.get(2).pixel(0));
+    }
 }
