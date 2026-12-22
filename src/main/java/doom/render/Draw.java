@@ -40,10 +40,10 @@ public final class Draw {
 
         for (Post post : source.posts()) {
             int postTop = topScreen + scale * post.top();
-            int postBottom = topScreen + scale * post.length();
+            int postBottom = postTop + scale * post.length();
             // The rows whose center the post covers, as the edges of a wall
             int yl = Math.max((postTop + Fixed.FRAC_UNIT - 1) >> Fixed.FRAC_BITS, first);
-            int yh = Math.min((postBottom - 1) >> Fixed.FRAC_BITS, first);
+            int yh = Math.min((postBottom - 1) >> Fixed.FRAC_BITS, last);
             // dc_texturemid moved to the first pixel of the post
             int row = source.top() - (post.top() << Fixed.FRAC_BITS) + (yl - View.CENTER_Y) * source.step();
 
