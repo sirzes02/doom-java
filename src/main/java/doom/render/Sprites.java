@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/r_things.c (R_AddSprites, R_ProjectSprite, R_SortVisSprites, R_DrawVisSprite)
+// Ported from linuxdoom-1.10/r_things.c (R_AddSprites, R_ProjectSprite, R_SortVisSprites, R_DrawSprite, R_DrawMasked)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render;
 
@@ -30,17 +30,18 @@ final class Sprites {
      */
     private final List<VisSprite> sprites = new ArrayList<>();
 
-    /** screenheightarray and negonearray: no row of any column is taken. */
-    private final int[] noCeiling = new int[View.WIDTH];
+    /** -2 is "no wall hides this column yet". A wall can leave a clip there too; see drawSprite. */
+    private static final int NOT_CLIPPED = -2;
 
-    private final int[] noFloor = new int[View.WIDTH];
+    /** clipbot and cliptop of R_DrawSprite: the rows the walls in front of a thing leave free. */
+    private final int[] ceilingClip = new int[View.WIDTH];
+
+    private final int[] floorClip = new int[View.WIDTH];
 
     Sprites(View view, Graphics graphics, Screen screen) {
         this.view = view;
         this.graphics = graphics;
         this.screen = screen;
-        Arrays.fill(noCeiling, -1);
-        Arrays.fill(noFloor, View.HEIGHT);
     }
 
     /** R_ClearSprites. */
@@ -57,20 +58,29 @@ final class Sprites {
         int light = sector.lightLevel() >> Lights.LIGHT_SEG_SHIFT;
 
         for (MapObject object : objects.reversed()) {
+            // The same sector, not an equal one: records compare their values
             if (object.sector() == sector) {
                 project(object, light);
             }
         }
     }
 
-    /** R_SortVisSprites and R_DrawVisSprite: from far to near. For now over everything, also the walls in front. */
-    void draw() {
+    /**
+     * R_DrawMasked: the things from far to near, without what the walls in front of them hide, and then the gratings
+     * that are left. {@code walls} go from near to far.
+     */
+    void draw(List<WallPiece> walls) {
         List<VisSprite> sorted = new ArrayList<>(sprites);
-        // A stable sort: those at the same distance keep their order, as in the original
+        // R_SortVisSprites. A stable sort: those at the same distance keep their order, as in the original
         sorted.sort(Comparator.comparingInt(VisSprite::scale));
 
         for (VisSprite sprite : sorted) {
-            drawVisSprite(sprite, noCeiling, noFloor);
+            drawSprite(sprite, walls);
+        }
+
+        // From far to near, each one over what is behind it
+        for (WallPiece wall : walls.reversed()) {
+            wall.drawMasked(screen, graphics.lights(), wall.first(), wall.last());
         }
     }
 
@@ -148,6 +158,57 @@ final class Sprites {
                 startFrac,
                 xIScale,
                 colors));
+    }
+
+    /**
+     * R_DrawSprite. The walls are looked at from far to near, and in each column the first one in front of the thing
+     * decides: it is the farthest one, and it already has in its clips what the nearer ones took. The gratings behind
+     * the thing are drawn before it.
+     */
+    private void drawSprite(VisSprite sprite, List<WallPiece> walls) {
+        Arrays.fill(ceilingClip, sprite.first(), sprite.last() + 1, NOT_CLIPPED);
+        Arrays.fill(floorClip, sprite.first(), sprite.last() + 1, NOT_CLIPPED);
+
+        for (WallPiece wall : walls.reversed()) {
+            if (wall.first() > sprite.last() || wall.last() < sprite.first()) {
+                continue;
+            }
+
+            int r1 = Math.max(wall.first(), sprite.first());
+            int r2 = Math.min(wall.last(), sprite.last());
+
+            if (wall.isBehind(sprite.scale(), sprite.x(), sprite.y())) {
+                wall.drawMasked(screen, graphics.lights(), r1, r2);
+                continue;
+            }
+
+            boolean bottom = wall.hidesBottomOf(sprite.bottom());
+            boolean top = wall.hidesTopOf(sprite.top());
+
+            for (int x = r1; x <= r2; x++) {
+                if (bottom && floorClip[x] == NOT_CLIPPED) {
+                    floorClip[x] = wall.floorClip(x);
+                }
+
+                if (top && ceilingClip[x] == NOT_CLIPPED) {
+                    ceilingClip[x] = wall.ceilingClip(x);
+                }
+            }
+        }
+
+        // What no wall hides. A wall whose clip is -2, under a floor far over the eyes, hides nothing either: the
+        // thing is seen through it for a moment, as in the original
+        for (int x = sprite.first(); x <= sprite.last(); x++) {
+            if (floorClip[x] == NOT_CLIPPED) {
+                floorClip[x] = View.HEIGHT;
+            }
+
+            if (ceilingClip[x] == NOT_CLIPPED) {
+                ceilingClip[x] = -1;
+            }
+        }
+
+        drawVisSprite(sprite, ceilingClip, floorClip);
     }
 
     /** R_DrawVisSprite: its columns, only between the rows that are free in each one. */

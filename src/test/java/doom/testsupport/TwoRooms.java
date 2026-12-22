@@ -112,7 +112,15 @@ public final class TwoRooms {
                         "CEIL3_5",
                         TextureWad.plainFlat(70),
                         "NUKAGE1",
-                        TextureWad.plainFlat(80)));
+                        TextureWad.plainFlat(80)),
+                Map.of("BAR1A0", barrel()));
+    }
+
+    /** A sprite of 16x32 of color 100, with the thing in the middle of its bottom edge. */
+    private static byte[] barrel() {
+        String[] columns = new String[16];
+        Arrays.fill(columns, "d".repeat(32));
+        return TextureWad.sprite(8, 32, columns);
     }
 
     /** A patch of 64x128 of a single color. */

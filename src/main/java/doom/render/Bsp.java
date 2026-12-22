@@ -85,38 +85,47 @@ public final class Bsp {
     /** Which side of the line of a node a point in fixed point is on: 0 is the right and 1 the left (R_PointOnSide). */
     public static int pointOnSide(int x, int y, MapNode node) {
         // node_t keeps them in fixed point, as P_LoadNodes converts them
-        int nodeX = Fixed.fromInt(node.x());
-        int nodeY = Fixed.fromInt(node.y());
-        int nodeDx = Fixed.fromInt(node.dx());
-        int nodeDy = Fixed.fromInt(node.dy());
+        return pointOnSide(
+                x,
+                y,
+                Fixed.fromInt(node.x()),
+                Fixed.fromInt(node.y()),
+                Fixed.fromInt(node.dx()),
+                Fixed.fromInt(node.dy()));
+    }
 
-        if (nodeDx == 0) {
-            if (x <= nodeX) {
-                return nodeDy > 0 ? 1 : 0;
+    /**
+     * Which side of a line a point is on: 0 is the right and 1 the left. The line starts at (lineX, lineY) and goes
+     * (lineDx, lineDy), all in fixed point. R_PointOnSegSide is the same code, for a seg.
+     */
+    public static int pointOnSide(int x, int y, int lineX, int lineY, int lineDx, int lineDy) {
+        if (lineDx == 0) {
+            if (x <= lineX) {
+                return lineDy > 0 ? 1 : 0;
             }
 
-            return nodeDy < 0 ? 1 : 0;
+            return lineDy < 0 ? 1 : 0;
         }
 
-        if (nodeDy == 0) {
-            if (y <= nodeY) {
-                return nodeDx < 0 ? 1 : 0;
+        if (lineDy == 0) {
+            if (y <= lineY) {
+                return lineDx < 0 ? 1 : 0;
             }
 
-            return nodeDx > 0 ? 1 : 0;
+            return lineDx > 0 ? 1 : 0;
         }
 
-        int dx = x - nodeX;
-        int dy = y - nodeY;
+        int dx = x - lineX;
+        int dy = y - lineY;
 
         // Try to quickly decide by looking at sign bits
-        if (((nodeDy ^ nodeDx ^ dx ^ dy) & 0x80000000) != 0) {
+        if (((lineDy ^ lineDx ^ dx ^ dy) & 0x80000000) != 0) {
             // Left is negative
-            return ((nodeDy ^ dx) & 0x80000000) != 0 ? 1 : 0;
+            return ((lineDy ^ dx) & 0x80000000) != 0 ? 1 : 0;
         }
 
-        int left = Fixed.mul(nodeDy >> Fixed.FRAC_BITS, dx);
-        int right = Fixed.mul(dy, nodeDx >> Fixed.FRAC_BITS);
+        int left = Fixed.mul(lineDy >> Fixed.FRAC_BITS, dx);
+        int right = Fixed.mul(dy, lineDx >> Fixed.FRAC_BITS);
 
         return right < left ? 0 : 1;
     }

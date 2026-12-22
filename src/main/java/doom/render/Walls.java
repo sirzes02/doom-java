@@ -57,8 +57,8 @@ public final class Walls {
 
     private Plane ceilingPlane;
 
-    /** The drawsegs with a grating, from near to far. */
-    private final List<MaskedWall> maskedWalls = new ArrayList<>();
+    /** The drawsegs: all the pieces of wall drawn, from near to far. */
+    private final List<WallPiece> wallPieces = new ArrayList<>();
 
     public Walls(View view, Graphics graphics, Screen screen) {
         this.view = view;
@@ -80,7 +80,7 @@ public final class Walls {
         Arrays.fill(ceilingClip, -1);
         Arrays.fill(floorClip, View.HEIGHT);
         planes.clear();
-        maskedWalls.clear();
+        wallPieces.clear();
         sprites.clear();
         // validcount: a sector can have several subsectors, but its things are added once
         Set<Sector> seenSectors = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -108,12 +108,7 @@ public final class Walls {
         }
 
         planes.draw();
-        sprites.draw();
-
-        // The rest of R_DrawMasked: from far to near, each one over what is behind it
-        for (MaskedWall wall : maskedWalls.reversed()) {
-            wall.draw(screen, graphics.lights());
-        }
+        sprites.draw(wallPieces);
     }
 
     /** R_AddLine, its last part. */
@@ -240,10 +235,11 @@ public final class Walls {
 
         // The exact scale at both ends. In between it grows by the same amount in each column: no more divisions
         int scale = scaleAt(camera.angle() + view.angleOf(range.first()), normal, distance);
+        int lastScale = scale;
         int scaleStep = 0;
 
         if (range.last() > range.first()) {
-            int lastScale = scaleAt(camera.angle() + view.angleOf(range.last()), normal, distance);
+            lastScale = scaleAt(camera.angle() + view.angleOf(range.last()), normal, distance);
             scaleStep = (lastScale - scale) / (range.last() - range.first());
         }
 
@@ -263,11 +259,8 @@ public final class Walls {
             floorPlane = planes.check(floorPlane, range.first(), range.last());
         }
 
-        Optional<MaskedWall> masked = Optional.empty();
-
-        if (parts.masked().isPresent()) {
-            masked = Optional.of(new MaskedWall(parts.masked().get(), light, range, scale, scaleStep));
-        }
+        WallPiece piece =
+                new WallPiece(seg, front, camera.z(), range, scale, lastScale, scaleStep, parts.masked(), light);
 
         for (int x = range.first(); x <= range.last(); x++) {
             // The first and the last row of the wall, without going into the rows other walls already took
@@ -312,10 +305,7 @@ public final class Walls {
                 }
             }
 
-            if (masked.isPresent()) {
-                masked.get().setColumn(x, column);
-            }
-
+            piece.setColumn(x, column);
             scale += scaleStep;
             top.next();
             bottom.next();
@@ -324,10 +314,8 @@ public final class Walls {
         }
 
         // Save the clipping info, now that the upper wall and the step of this line took their rows too
-        if (masked.isPresent()) {
-            masked.get().saveClips(ceilingClip, floorClip);
-            maskedWalls.add(masked.get());
-        }
+        piece.saveClips(ceilingClip, floorClip);
+        wallPieces.add(piece);
     }
 
     private void drawTier(WallParts.Tier tier, int x, int first, int last, int column, int step, ColorMap colors) {

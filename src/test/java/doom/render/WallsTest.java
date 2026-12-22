@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import doom.math.Angle;
 import doom.math.Fixed;
+import doom.play.Level;
 import doom.play.MapLoader;
+import doom.play.MapObject;
 import doom.testsupport.TwoRooms;
 import doom.video.Screen;
 import doom.wad.MapLineDef;
@@ -22,6 +24,21 @@ class WallsTest {
         Screen screen = new Screen();
         new Walls(view, TwoRooms.graphics(), screen).draw(MapLoader.load(new WadFile(rooms.build()), "E1M1"));
         return screen;
+    }
+
+    /** What is seen from (x, 32) with the eyes at a height, looking at an angle, with the things of the map. */
+    private static Screen look(TwoRooms rooms, int x, int eyes, int angle) {
+        View view = new View();
+        view.setCamera(new Camera(Fixed.fromInt(x), Fixed.fromInt(32), Fixed.fromInt(eyes), angle));
+        Screen screen = new Screen();
+        Level level = MapLoader.load(new WadFile(rooms.build()), "E1M1");
+        new Walls(view, TwoRooms.graphics(), screen).draw(level, MapObject.spawnAll(level));
+        return screen;
+    }
+
+    /** A grating in the step, standing on the higher floor: from the eyes, at 40, down to 8. */
+    private static TwoRooms standingGrating() {
+        return new TwoRooms().stepMiddle("GRATING").stepFlags(MapLineDef.LOWER_UNPEGGED);
     }
 
     @Test
@@ -155,5 +172,31 @@ class WallsTest {
         Screen east =
                 look(new TwoRooms().stepUpper("DOOR").stepMiddle("GRATING").secondCeiling(0), 32, 0);
         assertEquals(40, east.pixel(160, 102));
+    }
+
+    @Test
+    void hidesTheFeetOfAThingBehindAStep() {
+        // From the second room, looking west with the eyes 4 over its floor. The barrel stands on the lower floor of
+        // the first room, 92 away: from row 66 it would go down to row 120, but the edge of the step is at row 110
+        TwoRooms rooms = new TwoRooms().thing(32, 32, 0, 2035, 7);
+        Screen west = look(rooms, 124, 12, Angle.ANG180);
+        assertEquals(10, west.pixel(160, 65));
+        assertEquals(100, west.pixel(160, 66));
+        assertEquals(100, west.pixel(160, 110));
+        assertEquals(80, west.pixel(160, 111)); // the floor of the second room
+        assertEquals(80, west.pixel(160, 120));
+    }
+
+    @Test
+    void drawsAGratingOverAThingBehindItAndUnderOneInFront() {
+        // The grating has color 90 from row 100 to 121, a hole, and color 91 from row 164
+        Screen behind = look(standingGrating().thing(96, 32, 0, 2035, 7), 4, 40, 0);
+        assertEquals(90, behind.pixel(160, 110));
+        assertEquals(100, behind.pixel(160, 130)); // seen through the hole
+        assertEquals(91, behind.pixel(160, 170));
+
+        Screen inFront = look(standingGrating().thing(48, 32, 0, 2035, 7), 4, 40, 0);
+        assertEquals(90, inFront.pixel(160, 110)); // over its head
+        assertEquals(100, inFront.pixel(160, 170));
     }
 }

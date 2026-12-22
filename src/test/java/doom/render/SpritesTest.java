@@ -64,7 +64,7 @@ class SpritesTest {
         Sprites sprites = new Sprites(view, graphics(), screen);
         sprites.clear();
         sprites.addSector(sector, List.of(things));
-        sprites.draw();
+        sprites.draw(List.of());
         return screen;
     }
 
