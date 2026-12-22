@@ -52,11 +52,11 @@ final class Sprites {
      * R_AddSprites: the things of a sector, which has to be added only once in a picture. The last thing that came into
      * the sector goes first, as in its thinglist.
      */
+    @SuppressWarnings("ReferenceEquality") // the same sector, not an equal one, as the original compares pointers
     void addSector(Sector sector, List<MapObject> objects) {
         int light = sector.lightLevel() >> Lights.LIGHT_SEG_SHIFT;
 
         for (MapObject object : objects.reversed()) {
-            // The same sector, not an equal one: records compare their values
             if (object.sector() == sector) {
                 project(object, light);
             }
@@ -107,7 +107,7 @@ final class Sprites {
 
         // The edges of the picture
         tx -= picture.left();
-        int x1 = (view.CENTER_X_FRAC + Fixed.mul(tx, xScale)) >> Fixed.FRAC_BITS;
+        int x1 = (View.CENTER_X_FRAC + Fixed.mul(tx, xScale)) >> Fixed.FRAC_BITS;
 
         // Off the right side? It should be >=: with x1 at the width, nothing is drawn
         if (x1 > View.WIDTH) {
