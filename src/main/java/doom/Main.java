@@ -100,6 +100,7 @@ public final class Main {
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
         Level level = MapLoader.load(wad, "E1M1");
+        List<MapObject> objects = MapObject.spawnAll(level);
         Graphics graphics = Graphics.read(wad);
         MapThing start = playerStart(level);
         FreeWalk walk = new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), MapObject.angleOf(start));
@@ -146,7 +147,7 @@ public final class Main {
             } else {
                 int floor = level.sectorAt(walk.x(), walk.y()).floorHeight();
                 view.setCamera(new Camera(walk.x(), walk.y(), floor + VIEW_HEIGHT, walk.angle()));
-                walls.draw(level);
+                walls.draw(level, objects);
             }
 
             window.show(screen);

@@ -6,6 +6,7 @@ import doom.math.Angle;
 import doom.math.Fixed;
 import doom.math.Tables;
 import doom.play.Level;
+import doom.play.MapObject;
 import doom.play.Sector;
 import doom.play.Seg;
 import doom.play.Side;
@@ -13,12 +14,15 @@ import doom.play.SubSector;
 import doom.video.Screen;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * Draws one picture of a level: its walls, then the floors, ceilings and sky that are seen between them, and then the
- * gratings, over what is behind them.
+ * Draws one picture of a level: its walls, then the floors, ceilings and sky that are seen between them, then its
+ * things, and then the gratings, over what is behind them.
  */
 public final class Walls {
 
@@ -46,6 +50,8 @@ public final class Walls {
 
     private final Planes planes;
 
+    private final Sprites sprites;
+
     /** floorplane and ceilingplane: where the walls of the subsector being drawn put its floor and its ceiling. */
     private Plane floorPlane;
 
@@ -59,16 +65,25 @@ public final class Walls {
         this.graphics = graphics;
         this.screen = screen;
         this.planes = new Planes(view, graphics, screen);
+        this.sprites = new Sprites(view, graphics, screen);
     }
 
-    /** R_RenderBSPNode and R_DrawPlanes: the subsectors from near to far, until the screen is full; then the planes. */
+    /** A level without things. */
     public void draw(Level level) {
+        draw(level, List.of());
+    }
+
+    /** R_RenderBSPNode, R_DrawPlanes and R_DrawMasked. */
+    public void draw(Level level, List<MapObject> objects) {
         clipper.clear();
         // R_ClearPlanes: no row is taken yet
         Arrays.fill(ceilingClip, -1);
         Arrays.fill(floorClip, View.HEIGHT);
         planes.clear();
         maskedWalls.clear();
+        sprites.clear();
+        // validcount: a sector can have several subsectors, but its things are added once
+        Set<Sector> seenSectors = Collections.newSetFromMap(new IdentityHashMap<>());
 
         for (int number : level.bsp().nearToFar(view.camera().x(), view.camera().y())) {
             if (clipper.isFull()) {
@@ -82,14 +97,20 @@ public final class Walls {
             floorPlane = planes.find(sector.floorHeight(), sector.floorPicture(), sector.lightLevel());
             ceilingPlane = planes.find(sector.ceilingHeight(), sector.ceilingPicture(), sector.lightLevel());
 
+            // R_AddSprites
+            if (seenSectors.add(sector)) {
+                sprites.addSector(sector, objects);
+            }
+
             for (Seg seg : subSector.segs()) {
                 addSeg(seg, sector);
             }
         }
 
         planes.draw();
+        sprites.draw();
 
-        // R_DrawMasked: from far to near, each one over what is behind it
+        // The rest of R_DrawMasked: from far to near, each one over what is behind it
         for (MaskedWall wall : maskedWalls.reversed()) {
             wall.draw(screen, graphics.lights());
         }
