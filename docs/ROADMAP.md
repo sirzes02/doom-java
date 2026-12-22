@@ -45,13 +45,13 @@ At the end: walking through E1M1 in 3D, without collisions.
 
 - [ ] `r_defs.h`, `r_state.h`, `r_local.h`, `d_textur.h` → `doom.play` for the map (Level, Sector, Line...), the rest in `doom.render`
 - [ ] `p_setup` → `doom.play.MapLoader`: what the renderer uses; the block map, the reject table and the things come in phase 6
-- [ ] `r_data` → `doom.render.Textures`, `Flats` and `Lights`: the textures with the posts of their columns, the flats and the colormaps are done; sprites and animations come later
+- [ ] `r_data` → `doom.render.Textures`, `Flats`, `SpritePicture` and `Lights`: the textures with the posts of their columns, the flats, the sprite pictures (R_InitSpriteLumps) and the colormaps are done; animations come later
 - [ ] `r_draw` → `doom.render.Draw`: the wall column and the floor span, with their light, are done
 - [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist, R_ScaleFromGlobalAngle and the light tables (scalelight and zlight, in `Lights`) are done
 - [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors and R_AddLine (`ColumnClipper`, windows, empty lines) are done; skipping what is out of view comes next
 - [ ] `r_segs` → `doom.render.Walls`, `WallParts` and `MaskedWall`: textured walls of one and two sides, lined up with their offsets and pegging flags, with their light, marking the floors and ceilings they leave free, and gratings; the silhouettes for sprites come later
 - [x] `r_plane`, `r_sky` → `doom.render.Planes` and `Plane`: visplanes, floors and ceilings by rows, and the sky by columns
-- [ ] `r_things` → `doom.render.Sprites`: R_DrawMaskedColumn (`Draw.maskedColumn`) and the gratings of R_DrawMasked are done; the sprites come next
+- [ ] `r_things` → `doom.render.Sprites` and `SpriteFrames`: R_InitSpriteDefs, R_DrawMaskedColumn (`Draw.maskedColumn`) and the gratings of R_DrawMasked are done; projecting and drawing the sprites comes next
 
 ## Phase 6: the simulation
 
@@ -60,7 +60,7 @@ At the end: the game can be played.
 - [ ] `info` → `doom.play.Info`: states and kinds of things
 - [ ] `d_think.h`, `p_tick` → `doom.play.Thinker`
 - [ ] `d_ticcmd.h`, `d_player.h`, `d_items` → `doom.play.Player`
-- [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`
+- [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`: what is needed to see the things of a level (P_SpawnMapThing with the things of E1M1) is done
 - [ ] `p_maputl`, `p_map`, `p_sight` → `doom.play`: movement, collisions and line of sight
 - [ ] `p_user`, `p_pspr` → `doom.play`: the player and the weapons
 - [ ] `p_inter`, `p_enemy` → `doom.play`: damage, items and monsters

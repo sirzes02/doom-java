@@ -10,12 +10,12 @@ import doom.app.MapSvg;
 import doom.app.ScreenPpm;
 import doom.app.TicCounter;
 import doom.app.Version;
-import doom.math.Angle;
 import doom.math.Fixed;
 import doom.platform.SystemClock;
 import doom.platform.Window;
 import doom.play.Level;
 import doom.play.MapLoader;
+import doom.play.MapObject;
 import doom.play.Sector;
 import doom.render.Camera;
 import doom.render.ColorMap;
@@ -102,9 +102,7 @@ public final class Main {
         Level level = MapLoader.load(wad, "E1M1");
         Graphics graphics = Graphics.read(wad);
         MapThing start = playerStart(level);
-        // Things only look in 8 directions (P_SpawnPlayer)
-        FreeWalk walk =
-                new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), Angle.ANG45 * (start.angle() / 45));
+        FreeWalk walk = new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), MapObject.angleOf(start));
         Screen screen = new Screen();
         View view = new View();
         Walls walls = new Walls(view, graphics, screen);

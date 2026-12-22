@@ -92,16 +92,22 @@ public final class TextureWad {
         return texture.array();
     }
 
-    /** A WAD with these patches and textures, as {@link #wad(List, List, Map)}, and no flats. */
+    /** A WAD with these patches and textures, as {@link #wad(List, List, Map, Map)}, and no flats or sprites. */
     public static byte[] wad(List<byte[]> patches, List<byte[]> textures) {
         return wad(patches, textures, Map.of());
     }
 
-    /**
-     * A WAD with these patches, called P0, P1..., listed in PNAMES, these textures in TEXTURE1, colorMap(), and these
-     * flats between F_START and F_END.
-     */
+    /** A WAD with these patches, textures and flats, as {@link #wad(List, List, Map, Map)}, and no sprites. */
     public static byte[] wad(List<byte[]> patches, List<byte[]> textures, Map<String, byte[]> flats) {
+        return wad(patches, textures, flats, Map.of());
+    }
+
+    /**
+     * A WAD with these patches, called P0, P1..., listed in PNAMES, these textures in TEXTURE1, colorMap(), these flats
+     * between F_START and F_END, and these sprites between S_START and S_END.
+     */
+    public static byte[] wad(
+            List<byte[]> patches, List<byte[]> textures, Map<String, byte[]> flats, Map<String, byte[]> sprites) {
         ByteBuffer names = ByteBuffer.allocate(4 + 8 * patches.size()).order(ByteOrder.LITTLE_ENDIAN);
         names.putInt(patches.size());
 
@@ -135,6 +141,10 @@ public final class TextureWad {
         wad.lump("F_START", new byte[0]);
         flats.forEach(wad::lump);
         wad.lump("F_END", new byte[0]);
+
+        wad.lump("S_START", new byte[0]);
+        sprites.forEach(wad::lump);
+        wad.lump("S_END", new byte[0]);
 
         return wad.build();
     }
@@ -170,5 +180,15 @@ public final class TextureWad {
         byte[] flat = new byte[64 * 64];
         Arrays.fill(flat, (byte) color);
         return flat;
+    }
+
+    /** A patch for a sprite, with the place of the thing in it: from its left edge and down from its top. */
+    public static byte[] sprite(int left, int top, String... columns) {
+        byte[] sprite = patch(columns);
+        ByteBuffer.wrap(sprite)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putShort(4, (short) left)
+                .putShort(6, (short) top);
+        return sprite;
     }
 }

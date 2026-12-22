@@ -5,6 +5,7 @@ import doom.render.Textures;
 import doom.wad.WadFile;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,7 @@ public final class TwoRooms {
     private String farWall = "BROWN1";
     private int secondLight = 255;
     private String stepMiddle = "-";
+    private final List<int[]> extraThings = new ArrayList<>();
 
     public static byte[] wad() {
         return new TwoRooms().build();
@@ -212,6 +214,11 @@ public final class TwoRooms {
     /** The same, with nothing in the lump called {@code emptied}. */
     public byte[] build(String emptied) {
         Bytes things = new Bytes().shorts(32, 16, 90, 1, 7);
+
+        for (int[] thing : extraThings) {
+            things.shorts(thing);
+        }
+
         Bytes lines = new Bytes()
                 .shorts(0, 1, 1 | wallFlags, 0, 0, 0, -1) // the wall of the first room
                 .shorts(2, 3, 4 | stepFlags, 0, 0, 1, 2) // the step, with two sides
@@ -270,6 +277,12 @@ public final class TwoRooms {
 
     private static void add(WadBuilder wad, String emptied, String name, Bytes contents) {
         wad.lump(name, name.equals(emptied) ? new byte[0] : contents.toByteArray());
+    }
+
+    /** One more thing on the map, as in THINGS: where it is, where it looks, what it is and its options. */
+    public TwoRooms thing(int x, int y, int angle, int type, int options) {
+        extraThings.add(new int[] {x, y, angle, type, options});
+        return this;
     }
 
     /** The contents of a lump: little-endian shorts and names of 8 characters, one after the other. */
