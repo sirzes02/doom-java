@@ -19,6 +19,7 @@ import java.util.Optional;
  * @param middle a line with one side: a wall from the ceiling to the floor
  * @param upper a wall from the ceiling in front down to the one behind
  * @param lower a step from the floor behind down to the one in front
+ * @param masked a texture with holes in the middle of a line with two sides, such as a grating
  * @param marksCeiling the ceiling in front ends at this line
  * @param marksFloor the floor in front ends at this line
  */
@@ -30,6 +31,7 @@ record WallParts(
         Optional<Tier> middle,
         Optional<Tier> upper,
         Optional<Tier> lower,
+        Optional<Tier> masked,
         boolean marksCeiling,
         boolean marksFloor) {
 
@@ -51,6 +53,7 @@ record WallParts(
         Optional<Tier> middle = Optional.empty();
         Optional<Tier> upper = Optional.empty();
         Optional<Tier> lower = Optional.empty();
+        Optional<Tier> masked = Optional.empty();
         // A line with one side ends the view, so it marks where the floor and the ceiling end
         boolean marksCeiling = true;
         boolean marksFloor = true;
@@ -108,6 +111,19 @@ record WallParts(
                     lower = Optional.of(new Tier(texture.get(), textureTop + side.rowOffset()));
                 }
             }
+
+            Optional<Texture> maskedTexture = textures.find(side.middleTexture());
+
+            if (maskedTexture.isPresent()) {
+                // Drawn only once, not repeated up and down: it hangs from the lower ceiling or, unpegged, stands on
+                // the higher floor
+                int textureTop = (flags & MapLineDef.LOWER_UNPEGGED) != 0
+                        ? Math.max(front.floorHeight(), back.floorHeight())
+                                + Fixed.fromInt(maskedTexture.get().height())
+                                - eyes
+                        : Math.min(front.ceilingHeight(), back.ceilingHeight()) - eyes;
+                masked = Optional.of(new Tier(maskedTexture.get(), textureTop + side.rowOffset()));
+            }
         }
 
         // A floor above the eyes, or a ceiling below them, is seen from behind: it cannot be seen
@@ -119,6 +135,6 @@ record WallParts(
             marksCeiling = false;
         }
 
-        return new WallParts(top, bottom, high, low, middle, upper, lower, marksCeiling, marksFloor);
+        return new WallParts(top, bottom, high, low, middle, upper, lower, masked, marksCeiling, marksFloor);
     }
 }

@@ -132,4 +132,28 @@ class WallsTest {
         assertEquals(11, look(rooms, 32, 0).pixel(160, 100));
         assertEquals(14, look(rooms, 4, 0).pixel(160, 100));
     }
+
+    @Test
+    void drawsAGratingOverWhatIsBehindIt() {
+        // At 32 units, 5 pixels each. It hangs from the lower ceiling, 32 over the eyes: its last row is at the eyes
+        TwoRooms rooms = new TwoRooms().stepMiddle("GRATING");
+        Screen hanging = look(rooms, 32, 0);
+        assertEquals(30, hanging.pixel(160, 50)); // the hole, with the wall at the end behind it
+        assertEquals(91, hanging.pixel(160, 70));
+        assertEquals(91, hanging.pixel(160, 99));
+        assertEquals(30, hanging.pixel(160, 102)); // it is not repeated
+
+        // Standing on the higher floor, 32 under the eyes: its first row is at the eyes
+        Screen standing = look(rooms.stepFlags(MapLineDef.LOWER_UNPEGGED), 32, 0);
+        assertEquals(30, standing.pixel(160, 98));
+        assertEquals(90, standing.pixel(160, 102));
+        assertEquals(30, standing.pixel(160, 145));
+    }
+
+    @Test
+    void drawsNoGratingInAClosedDoor() {
+        Screen east =
+                look(new TwoRooms().stepUpper("DOOR").stepMiddle("GRATING").secondCeiling(0), 32, 0);
+        assertEquals(40, east.pixel(160, 102));
+    }
 }

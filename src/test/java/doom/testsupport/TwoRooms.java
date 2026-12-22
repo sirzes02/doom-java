@@ -35,6 +35,7 @@ public final class TwoRooms {
     private int firstLight = 160;
     private String farWall = "BROWN1";
     private int secondLight = 255;
+    private String stepMiddle = "-";
 
     public static byte[] wad() {
         return new TwoRooms().build();
@@ -55,6 +56,7 @@ public final class TwoRooms {
      * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. LIGHT
      * is of color 255, which the lights of TextureWad.colorMap() turn into the number of their map. FIRST is never
      * drawn, like the first texture of any WAD. SKY1 is 50, and the flats FLOOR4_8 60, CEIL3_5 70 and NUKAGE1 80.
+     * GRATING, 32 tall, has 8 rows of color 90, a hole of 16 and 8 rows of color 91.
      */
     public static Graphics graphics() {
         return Graphics.read(new WadFile(graphicsWad()));
@@ -76,6 +78,10 @@ public final class TwoRooms {
         String[] rowColumns = new String[64];
         Arrays.fill(rowColumns, rows.toString());
 
+        // 8 rows of color 90, a hole of 16 and 8 rows of color 91
+        String[] grating = new String[64];
+        Arrays.fill(grating, "Z".repeat(8) + ".".repeat(16) + "[".repeat(8));
+
         return TextureWad.wad(
                 List.of(
                         plain(10),
@@ -85,7 +91,8 @@ public final class TwoRooms {
                         TextureWad.patch(columns),
                         TextureWad.patch(rowColumns),
                         plain(255),
-                        plain(50)),
+                        plain(50),
+                        TextureWad.patchWithHoles('.', grating)),
                 List.of(
                         TextureWad.texture("FIRST", 64, 128, TextureWad.place(0, 0, 0)),
                         TextureWad.texture("STARTAN3", 64, 128, TextureWad.place(0, 0, 0)),
@@ -95,7 +102,8 @@ public final class TwoRooms {
                         TextureWad.texture("COLUMNS", 64, 128, TextureWad.place(4, 0, 0)),
                         TextureWad.texture("ROWS", 64, 72, TextureWad.place(5, 0, 0)),
                         TextureWad.texture("LIGHT", 64, 128, TextureWad.place(6, 0, 0)),
-                        TextureWad.texture("SKY1", 64, 128, TextureWad.place(7, 0, 0))),
+                        TextureWad.texture("SKY1", 64, 128, TextureWad.place(7, 0, 0)),
+                        TextureWad.texture("GRATING", 64, 32, TextureWad.place(8, 0, 0))),
                 Map.of(
                         "FLOOR4_8",
                         TextureWad.plainFlat(60),
@@ -140,6 +148,12 @@ public final class TwoRooms {
     /** The texture of the step, seen from the first room. */
     public TwoRooms stepLower(String texture) {
         stepLower = texture;
+        return this;
+    }
+
+    /** The texture in the middle of the step, seen from the first room: a grating, for example. */
+    public TwoRooms stepMiddle(String texture) {
+        stepMiddle = texture;
         return this;
     }
 
@@ -211,7 +225,7 @@ public final class TwoRooms {
                 .shorts(0, 0)
                 .name(stepUpper)
                 .name(stepLower)
-                .name("-")
+                .name(stepMiddle)
                 .shorts(0) // the step
                 .shorts(0, 0)
                 .name("-")

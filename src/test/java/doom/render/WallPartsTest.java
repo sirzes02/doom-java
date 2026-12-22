@@ -8,6 +8,7 @@ import doom.math.Fixed;
 import doom.play.MapLoader;
 import doom.play.Seg;
 import doom.testsupport.TwoRooms;
+import doom.wad.MapLineDef;
 import doom.wad.WadFile;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -70,5 +71,19 @@ class WallPartsTest {
         WallParts over = partsOf(wall, Fixed.fromInt(200)); // and over the ceiling
         assertTrue(over.marksFloor());
         assertFalse(over.marksCeiling());
+    }
+
+    @Test
+    void aGratingHangsFromTheLowerCeilingOrStandsOnTheHigherFloor() {
+        assertTrue(partsOf(seg(new TwoRooms(), 1), EYES).masked().isEmpty());
+
+        // The ceilings are at 128 and 72, and the floors at 0 and 8
+        TwoRooms rooms = new TwoRooms().stepMiddle("GRATING");
+        assertEquals(
+                Fixed.fromInt(32),
+                partsOf(seg(rooms, 1), EYES).masked().orElseThrow().textureTop());
+        // 8 + 32 of the texture: its first row at the eyes
+        rooms.stepFlags(MapLineDef.LOWER_UNPEGGED);
+        assertEquals(0, partsOf(seg(rooms, 1), EYES).masked().orElseThrow().textureTop());
     }
 }

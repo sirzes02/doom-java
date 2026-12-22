@@ -49,9 +49,9 @@ At the end: walking through E1M1 in 3D, without collisions.
 - [ ] `r_draw` → `doom.render.Draw`: the wall column and the floor span, with their light, are done
 - [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist, R_ScaleFromGlobalAngle and the light tables (scalelight and zlight, in `Lights`) are done
 - [ ] `r_bsp` → `doom.render.Bsp`: the order of the subsectors and R_AddLine (`ColumnClipper`, windows, empty lines) are done; skipping what is out of view comes next
-- [ ] `r_segs` → `doom.render.Walls` and `WallParts`: textured walls of one and two sides, lined up with their offsets and pegging flags, with their light, marking the floors and ceilings they leave free; masked middle textures come later
+- [ ] `r_segs` → `doom.render.Walls`, `WallParts` and `MaskedWall`: textured walls of one and two sides, lined up with their offsets and pegging flags, with their light, marking the floors and ceilings they leave free, and gratings; the silhouettes for sprites come later
 - [x] `r_plane`, `r_sky` → `doom.render.Planes` and `Plane`: visplanes, floors and ceilings by rows, and the sky by columns
-- [ ] `r_things` → `doom.render.Sprites`: R_DrawMaskedColumn is done (`Draw.maskedColumn`)
+- [ ] `r_things` → `doom.render.Sprites`: R_DrawMaskedColumn (`Draw.maskedColumn`) and the gratings of R_DrawMasked are done; the sprites come next
 
 ## Phase 6: the simulation
 

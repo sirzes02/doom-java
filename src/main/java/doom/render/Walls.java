@@ -11,10 +11,15 @@ import doom.play.Seg;
 import doom.play.Side;
 import doom.play.SubSector;
 import doom.video.Screen;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
-/** Draws one picture of a level: its walls and then the floors, ceilings and sky that are seen between them. */
+/**
+ * Draws one picture of a level: its walls, then the floors, ceilings and sky that are seen between them, and then the
+ * gratings, over what is behind them.
+ */
 public final class Walls {
 
     /** HEIGHTBITS: rows keep 12 bits of fraction, not 16, so that walls far above or below the screen fit. */
@@ -46,6 +51,9 @@ public final class Walls {
 
     private Plane ceilingPlane;
 
+    /** The drawsegs with a grating, from near to far. */
+    private final List<MaskedWall> maskedWalls = new ArrayList<>();
+
     public Walls(View view, Graphics graphics, Screen screen) {
         this.view = view;
         this.graphics = graphics;
@@ -60,6 +68,7 @@ public final class Walls {
         Arrays.fill(ceilingClip, -1);
         Arrays.fill(floorClip, View.HEIGHT);
         planes.clear();
+        maskedWalls.clear();
 
         for (int number : level.bsp().nearToFar(view.camera().x(), view.camera().y())) {
             if (clipper.isFull()) {
@@ -79,6 +88,11 @@ public final class Walls {
         }
 
         planes.draw();
+
+        // R_DrawMasked: from far to near, each one over what is behind it
+        for (MaskedWall wall : maskedWalls.reversed()) {
+            wall.draw(screen, graphics.lights());
+        }
     }
 
     /** R_AddLine, its last part. */
@@ -228,6 +242,12 @@ public final class Walls {
             floorPlane = planes.check(floorPlane, range.first(), range.last());
         }
 
+        Optional<MaskedWall> masked = Optional.empty();
+
+        if (parts.masked().isPresent()) {
+            masked = Optional.of(new MaskedWall(parts.masked().get(), light, range, scale, scaleStep));
+        }
+
         for (int x = range.first(); x <= range.last(); x++) {
             // The first and the last row of the wall, without going into the rows other walls already took
             int yl = Math.max(top.rowUnder(), ceilingClip[x] + 1);
@@ -271,11 +291,21 @@ public final class Walls {
                 }
             }
 
+            if (masked.isPresent()) {
+                masked.get().setColumn(x, column);
+            }
+
             scale += scaleStep;
             top.next();
             bottom.next();
             high.next();
             low.next();
+        }
+
+        // Save the clipping info, now that the upper wall and the step of this line took their rows too
+        if (masked.isPresent()) {
+            masked.get().saveClips(ceilingClip, floorClip);
+            maskedWalls.add(masked.get());
         }
     }
 
