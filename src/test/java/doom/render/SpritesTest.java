@@ -66,7 +66,7 @@ class SpritesTest {
         Screen screen = new Screen();
         Sprites sprites = new Sprites(view, graphics(), screen);
         sprites.clear();
-        sprites.addSector(sector, List.of(things));
+        sprites.addThings(List.of(things), sector.lightLevel());
         sprites.draw(List.of());
         return screen;
     }
@@ -122,7 +122,7 @@ class SpritesTest {
         // The farther one, at 128, takes 10 columns from 155 and 20 rows. The nearer one goes first in the sector, so
         // without sorting it would be drawn first and covered
         Screen screen =
-                look(SECTOR, thing(ObjectKind.MISC31, 128, 0, 0, SECTOR), thing(ObjectKind.BARREL, 64, 0, 0, SECTOR));
+                look(SECTOR, thing(ObjectKind.BARREL, 64, 0, 0, SECTOR), thing(ObjectKind.MISC31, 128, 0, 0, SECTOR));
         assertEquals(13, screen.pixel(160, 110));
     }
 
@@ -131,9 +131,6 @@ class SpritesTest {
         assertEquals(true, isEmpty(look(SECTOR, thing(ObjectKind.BARREL, -64, 0, 0, SECTOR))));
         assertEquals(true, isEmpty(look(SECTOR, thing(ObjectKind.BARREL, 2, 0, 0, SECTOR))));
         assertEquals(true, isEmpty(look(SECTOR, thing(ObjectKind.BARREL, 64, 300, 0, SECTOR))));
-        // Of another sector, even if it is equal
-        Sector other = new Sector(0, Fixed.fromInt(128), "FLOOR", "CEILING", 255, 0, 0);
-        assertEquals(true, isEmpty(look(SECTOR, thing(ObjectKind.BARREL, 64, 0, 0, other))));
     }
 
     @Test
@@ -142,11 +139,5 @@ class SpritesTest {
         Sector dark = new Sector(0, Fixed.fromInt(128), "FLOOR", "CEILING", 96, 0, 0);
         assertEquals(16, look(dark, thing(ObjectKind.MISC48, 64, 0, 0, dark)).pixel(150, 100));
         assertEquals(26, look(dark, thing(ObjectKind.MISC48, 128, 0, 0, dark)).pixel(155, 100));
-    }
-
-    @Test
-    void doesNotDrawTheThingsThatAreNotInTheirSector() {
-        // The place where a teleport leads
-        assertEquals(true, isEmpty(look(SECTOR, thing(ObjectKind.TELEPORTMAN, 64, 0, Angle.ANG180, SECTOR))));
     }
 }

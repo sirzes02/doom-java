@@ -1,4 +1,5 @@
-// Ported from linuxdoom-1.10/p_mobj.h (mobj_t) and p_mobj.c
+// Ported from linuxdoom-1.10/p_mobj.h (mobj_t), p_mobj.c and p_maputl.c (P_SetThingPosition,
+// P_UnsetThingPosition)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
@@ -13,9 +14,10 @@ import java.util.Set;
 
 /**
  * mobj_t: a thing that is in the level, such as a monster, a barrel or a weapon to take. It goes through the states of
- * its animation, and Movement moves it. Positions are in fixed point.
+ * its animation, and Movement moves it. Positions are in fixed point. In the original its first field is a thinker_t:
+ * here it is a Thinker.
  */
-public final class MapObject {
+public final class MapObject extends Thinker {
 
     /** The bit of the medium skill in the options: 1 << (sk_medium - 1). */
     private static final int MEDIUM_SKILL = 2;
@@ -70,8 +72,8 @@ public final class MapObject {
     }
 
     /**
-     * P_SpawnMapThing for all the things of a level, with one player and the medium skill. The list can change: things
-     * disappear from it.
+     * P_SpawnMapThing for all the things of a level, with one player and the medium skill. They are not in the map
+     * until World adds them.
      */
     public static List<MapObject> spawnAll(Level level, Random random) {
         List<MapObject> objects = new ArrayList<>();
@@ -132,9 +134,13 @@ public final class MapObject {
                         "unknown thing " + thing.type() + " at (" + thing.x() + ", " + thing.y() + ")"));
     }
 
-    /** One tic for all the things: those that have ended disappear from the list. */
-    public static void updateAll(List<MapObject> objects) {
-        objects.removeIf(object -> !object.update());
+    /** P_MobjThinker and, when it has to disappear, P_RemoveMobj. */
+    @Override
+    protected void think(World world) {
+        if (!update()) {
+            leaveMap(world.level());
+            remove();
+        }
     }
 
     /** One tic (P_MobjThinker, its last part). False if it has to disappear. */
@@ -170,13 +176,40 @@ public final class MapObject {
         return true;
     }
 
+    /**
+     * P_SetThingPosition: tells the sector and the block where it is that they have it. Some things cannot be seen, and
+     * others cannot be hit.
+     */
+    void enterMap(Level level) {
+        if (!has(ObjectFlag.NOSECTOR)) {
+            sector.addObject(this);
+        }
+
+        if (!has(ObjectFlag.NOBLOCKMAP)) {
+            level.blockMap().add(this);
+        }
+    }
+
+    /** P_UnsetThingPosition: the opposite. It goes before any change of its position. */
+    void leaveMap(Level level) {
+        if (!has(ObjectFlag.NOSECTOR)) {
+            sector.removeObject(this);
+        }
+
+        if (!has(ObjectFlag.NOBLOCKMAP)) {
+            level.blockMap().remove(this);
+        }
+    }
+
     /** Puts it in a place that has already been checked: the end of P_TryMove. */
-    void moveTo(int newX, int newY, Spot spot) {
+    void moveTo(Level level, int newX, int newY, Spot spot) {
+        leaveMap(level);
         x = newX;
         y = newY;
         sector = spot.sector();
         floorZ = spot.floor();
         ceilingZ = spot.ceiling();
+        enterMap(level);
     }
 
     private State state() {

@@ -31,7 +31,7 @@ class MapObjectTest {
 
     private static void update(List<MapObject> objects, int tics) {
         for (int i = 0; i < tics; i++) {
-            MapObject.updateAll(objects);
+            objects.removeIf(object -> !object.update());
         }
     }
 
@@ -128,5 +128,27 @@ class MapObjectTest {
         // It lasts 0 tics and has nothing after it
         assertFalse(object.setState(StateId.LIGHTDONE));
         assertEquals(StateId.NULL, object.stateId());
+    }
+
+    @Test
+    void tellsItsSectorAndItsBlock() {
+        Level level = load(new TwoRooms());
+        int middle = Fixed.fromInt(32);
+        Sector room = level.sectors().get(0);
+        MapObject imp = new MapObject(ObjectKind.TROOP, middle, middle, 0, 0, room);
+        MapObject smoke = new MapObject(ObjectKind.PUFF, middle, middle, 0, 0, room);
+        MapObject teleport = new MapObject(ObjectKind.TELEPORTMAN, middle, middle, 0, 0, room);
+
+        imp.enterMap(level);
+        smoke.enterMap(level);
+        teleport.enterMap(level);
+        assertEquals(List.of(smoke, imp), room.objects()); // the last one goes first, and a teleport is not seen
+        assertEquals(List.of(imp), level.blockMap().objectsAt(0, 0)); // nothing hits the other two
+        assertEquals(List.of(), level.blockMap().objectsAt(1, 0));
+        assertEquals(List.of(), level.blockMap().objectsAt(-1, 0));
+
+        imp.leaveMap(level);
+        assertEquals(List.of(smoke), room.objects());
+        assertEquals(List.of(), level.blockMap().objectsAt(0, 0));
     }
 }

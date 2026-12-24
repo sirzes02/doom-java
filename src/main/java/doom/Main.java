@@ -148,7 +148,7 @@ public final class Main {
             } else {
                 MapObject player = world.player();
                 view.setCamera(new Camera(player.x(), player.y(), player.z() + VIEW_HEIGHT, player.angle()));
-                walls.draw(level, world.objects());
+                walls.draw(level);
             }
 
             window.show(screen);

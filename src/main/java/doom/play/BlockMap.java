@@ -1,15 +1,18 @@
-// Ported from linuxdoom-1.10/p_setup.c (P_LoadBlockMap) and p_maputl.c (P_BlockLinesIterator)
+// Ported from linuxdoom-1.10/p_setup.c (P_LoadBlockMap) and p_maputl.c (P_BlockLinesIterator,
+// P_BlockThingsIterator)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
 import doom.math.Fixed;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * The map divided in square blocks of 128 units, with the lines that go through each one (the lump BLOCKMAP). To know
- * what something hits, it is enough to look at the blocks it is in, and not at the hundreds of lines of the map.
+ * The map divided in square blocks of 128 units, with the lines that go through each one (the lump BLOCKMAP) and the
+ * things that are in it. To know what something hits, it is enough to look at the blocks around it, and not at the
+ * hundreds of lines of the map.
  */
 public final class BlockMap {
 
@@ -27,7 +30,7 @@ public final class BlockMap {
     private final int rows;
 
     /** Row after row. */
-    private final List<List<Line>> blocks = new ArrayList<>();
+    private final List<Block> blocks = new ArrayList<>();
 
     /** IllegalArgumentException if the lump is damaged or has a line that does not exist. */
     BlockMap(ByteBuffer data, List<Line> lines) {
@@ -40,7 +43,7 @@ public final class BlockMap {
             for (int i = 0; i < columns * rows; i++) {
                 // The original reads it with its sign, so it gets lost in the largest maps. Here they work
                 int position = Short.toUnsignedInt(numberAt(data, HEADER_SIZE + i));
-                blocks.add(readLines(data, position, lines));
+                blocks.add(new Block(readLines(data, position, lines), new ArrayList<>()));
             }
         } catch (IndexOutOfBoundsException e) {
             throw new IllegalArgumentException("damaged block map", e);
@@ -77,10 +80,44 @@ public final class BlockMap {
 
     /** The lines of a block, or none if it is out of the map. A long line is in several blocks. */
     public List<Line> linesAt(int column, int row) {
-        if (column < 0 || row < 0 || column >= columns || row >= rows) {
-            return List.of();
-        }
+        return isInside(column, row) ? blockAt(column, row).lines() : List.of();
+    }
 
+    /** blocklinks: the things whose center is in a block. The last one that came is the first. */
+    public List<MapObject> objectsAt(int column, int row) {
+        return isInside(column, row)
+                ? Collections.unmodifiableList(blockAt(column, row).objects())
+                : List.of();
+    }
+
+    /** Only for MapObject, which knows when it comes and goes. Out of the map there is no block to put it in. */
+    void add(MapObject object) {
+        int column = columnOf(object.x());
+        int row = rowOf(object.y());
+
+        if (isInside(column, row)) {
+            blockAt(column, row).objects().addFirst(object);
+        }
+    }
+
+    /** It has to be where it was when it was added. */
+    void remove(MapObject object) {
+        int column = columnOf(object.x());
+        int row = rowOf(object.y());
+
+        if (isInside(column, row)) {
+            blockAt(column, row).objects().remove(object);
+        }
+    }
+
+    private boolean isInside(int column, int row) {
+        return column >= 0 && row >= 0 && column < columns && row < rows;
+    }
+
+    private Block blockAt(int column, int row) {
         return blocks.get(row * columns + column);
     }
+
+    /** The lines never change, and the things do. */
+    private record Block(List<Line> lines, List<MapObject> objects) {}
 }

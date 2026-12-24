@@ -4,7 +4,6 @@ package doom.play;
 
 import doom.math.Fixed;
 import doom.math.Random;
-import java.util.Collections;
 import java.util.List;
 
 /** A level that is being played, with all that lives in it. In the original these are global variables. */
@@ -15,11 +14,14 @@ public final class World {
     /** P_Random: the numbers of the simulation. */
     private final Random random = new Random();
 
-    private final List<MapObject> objects;
+    /** All that does something in each tic: first the things, and then the lights. */
     private final Thinkers thinkers = new Thinkers();
 
     /** linespeciallist: the walls that scroll. */
     private final List<Side> scrollingSides;
+
+    /** Null if the map has no place for it. */
+    private MapObject player;
 
     /** leveltime: how many tics have passed. */
     private int tic;
@@ -27,15 +29,23 @@ public final class World {
     /** Puts in a level its things and then its special sectors: in this order they take their random numbers. */
     public World(Level level) {
         this.level = level;
-        this.objects = MapObject.spawnAll(level, random);
+        MapObject.spawnAll(level, random).forEach(this::add);
         Specials.spawnAll(this);
         this.scrollingSides = Specials.scrollingSides(level);
     }
 
+    /** Puts a thing in the map: from now on it thinks, and it can be seen and hit. */
+    public void add(MapObject object) {
+        thinkers.add(object);
+        object.enterMap(level);
+
+        if (object.kind() == ObjectKind.PLAYER) {
+            player = object;
+        }
+    }
+
     /** One tic. */
     public void update() {
-        // In the original the things are thinkers too, the first ones of the list
-        MapObject.updateAll(objects);
         thinkers.run(this);
 
         // P_UpdateSpecials: a column in each tic. After 15 minutes the number overflows, and nothing is noticed
@@ -53,10 +63,11 @@ public final class World {
 
     /** The thing that the player moves. IllegalStateException if the map has no place for it. */
     public MapObject player() {
-        return objects.stream()
-                .filter(object -> object.kind() == ObjectKind.PLAYER)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("the map has no place for the player"));
+        if (player == null) {
+            throw new IllegalStateException("the map has no place for the player");
+        }
+
+        return player;
     }
 
     public Level level() {
@@ -65,10 +76,6 @@ public final class World {
 
     public Random random() {
         return random;
-    }
-
-    public List<MapObject> objects() {
-        return Collections.unmodifiableList(objects);
     }
 
     public Thinkers thinkers() {

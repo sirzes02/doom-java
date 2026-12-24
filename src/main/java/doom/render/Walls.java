@@ -7,7 +7,6 @@ import doom.math.Angle;
 import doom.math.Fixed;
 import doom.math.Tables;
 import doom.play.Level;
-import doom.play.MapObject;
 import doom.play.Sector;
 import doom.play.Seg;
 import doom.play.Side;
@@ -71,13 +70,8 @@ public final class Walls {
         this.sprites = new Sprites(view, graphics, screen);
     }
 
-    /** A level without things. */
-    public void draw(Level level) {
-        draw(level, List.of());
-    }
-
     /** R_RenderBSPNode, R_DrawPlanes and R_DrawMasked. */
-    public void draw(Level level, List<MapObject> objects) {
+    public void draw(Level level) {
         clipper.clear();
         // R_ClearPlanes: no row is taken yet
         Arrays.fill(ceilingClip, -1);
@@ -89,7 +83,7 @@ public final class Walls {
         Set<Sector> seenSectors = Collections.newSetFromMap(new IdentityHashMap<>());
 
         Camera camera = view.camera();
-        IntConsumer visit = number -> addSubSector(level.subSectors().get(number), objects, seenSectors);
+        IntConsumer visit = number -> addSubSector(level.subSectors().get(number), seenSectors);
         level.bsp().walk(camera.x(), camera.y(), visit, this::mayBeSeen);
 
         planes.draw();
@@ -115,7 +109,7 @@ public final class Walls {
     }
 
     /** R_Subsector. */
-    private void addSubSector(SubSector subSector, List<MapObject> objects, Set<Sector> seenSectors) {
+    private void addSubSector(SubSector subSector, Set<Sector> seenSectors) {
         Sector sector = subSector.sector();
         // The original finds no plane for a floor above the eyes or a ceiling under them; here it is found, but no wall
         // reserves columns in it, so nothing of it is drawn
@@ -124,7 +118,7 @@ public final class Walls {
 
         // R_AddSprites
         if (seenSectors.add(sector)) {
-            sprites.addSector(sector, objects);
+            sprites.addThings(sector.objects(), sector.lightLevel());
         }
 
         for (Seg seg : subSector.segs()) {

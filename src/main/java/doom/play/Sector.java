@@ -22,6 +22,7 @@ public final class Sector {
     private final String ceilingPicture;
     private final int tag;
     private final List<Line> lines = new ArrayList<>();
+    private final List<MapObject> objects = new ArrayList<>();
 
     private int lightLevel;
     private int special;
@@ -94,6 +95,20 @@ public final class Sector {
     /** The lines that have it on one side or on both. */
     public List<Line> lines() {
         return Collections.unmodifiableList(lines);
+    }
+
+    /** thinglist: the things that are in it and can be seen. The last one that came is the first. */
+    public List<MapObject> objects() {
+        return Collections.unmodifiableList(objects);
+    }
+
+    /** Only for MapObject, which knows when it comes and goes. */
+    void addObject(MapObject object) {
+        objects.addFirst(object);
+    }
+
+    void removeObject(MapObject object) {
+        objects.remove(object);
     }
 
     /** Only for MapLoader: a line needs its sectors first, so they get their lines later. */

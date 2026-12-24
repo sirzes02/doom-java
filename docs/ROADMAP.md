@@ -61,7 +61,7 @@ At the end: the game can be played.
 - [x] `d_think.h`, `p_tick` → `doom.play.Thinker`, `Thinkers` and `World`
 - [ ] `d_ticcmd.h`, `d_player.h`, `d_items` → `doom.play.Player`
 - [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`: P_SpawnMapThing, P_SetMobjState and the states of P_MobjThinker are done; momentum and weight come later
-- [ ] `p_maputl`, `p_map`, `p_sight` → `doom.play`: movement, collisions and line of sight. The block map (`BlockMap`) and P_TryMove against the walls (`Movement`) are done
+- [ ] `p_maputl`, `p_map`, `p_sight` → `doom.play`: movement, collisions and line of sight. The block map (`BlockMap`), with its lines and its things, and P_TryMove against the walls and the solid things (`Movement`) are done
 - [ ] `p_user`, `p_pspr` → `doom.play`: the player and the weapons
 - [ ] `p_inter`, `p_enemy` → `doom.play`: damage, items and monsters
 - [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: the lights that change by themselves (`Specials` and `SectorLights`), the animated flats and textures (`doom.render.Animations`) and the walls that scroll are done; those that a switch changes come later

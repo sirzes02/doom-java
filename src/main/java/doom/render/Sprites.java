@@ -5,10 +5,7 @@ package doom.render;
 import doom.math.Angle;
 import doom.math.Fixed;
 import doom.math.Tables;
-import doom.play.Info;
 import doom.play.MapObject;
-import doom.play.ObjectFlag;
-import doom.play.Sector;
 import doom.video.Screen;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -51,25 +48,13 @@ final class Sprites {
         sprites.clear();
     }
 
-    /**
-     * R_AddSprites: the things of a sector, which has to be added only once in a picture. The last thing that came into
-     * the sector goes first, as in its thinglist.
-     */
-    void addSector(Sector sector, List<MapObject> objects) {
-        int light = sector.lightLevel() >> Lights.LIGHT_SEG_SHIFT;
+    /** R_AddSprites: the things of a sector, with its light. Each sector has to be added only once in a picture. */
+    void addThings(List<MapObject> objects, int lightLevel) {
+        int light = lightLevel >> Lights.LIGHT_SEG_SHIFT;
 
-        for (MapObject object : objects.reversed()) {
-            if (object.sector() == sector && !isUnseen(object)) {
-                project(object, light);
-            }
+        for (MapObject object : objects) {
+            project(object, light);
         }
-    }
-
-    /**
-     * The original does not put these things in the list of their sector: the places where teleports lead, for example.
-     */
-    private static boolean isUnseen(MapObject object) {
-        return Info.of(object.kind()).flags().contains(ObjectFlag.NOSECTOR);
     }
 
     /**

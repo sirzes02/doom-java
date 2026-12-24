@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/p_map.c (PIT_CheckLine, P_CheckPosition, P_TryMove)
+// Ported from linuxdoom-1.10/p_map.c (PIT_CheckLine, PIT_CheckThing, P_CheckPosition, P_TryMove)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
@@ -7,15 +7,18 @@ import doom.math.Fixed;
 import doom.wad.MapLineDef;
 import java.util.Optional;
 
-/** Where things can go. For now only the walls stop them, not the other things. */
+/** Where things can go: the walls and the solid things stop them. */
 public final class Movement {
 
     /** The highest step that can be gone up, and also the highest drop for a monster. */
     private static final int HIGHEST_STEP = Fixed.fromInt(24);
 
+    /** MAXRADIUS: how far out of its block a thing can go. */
+    private static final int LARGEST_RADIUS = Fixed.fromInt(32);
+
     private Movement() {}
 
-    /** P_CheckPosition: what a thing would find at a point, without moving it. Empty if a wall stops it. */
+    /** P_CheckPosition: what a thing would find at a point, without moving it. Empty if a wall or a thing stops it. */
     static Optional<Spot> checkPosition(Level level, MapObject object, int x, int y) {
         Sector sector = level.sectorAt(x, y);
         int floor = sector.floorHeight();
@@ -24,6 +27,10 @@ public final class Movement {
 
         if (object.has(ObjectFlag.NOCLIP)) {
             return Optional.of(new Spot(sector, floor, ceiling, lowFloor));
+        }
+
+        if (hitsThing(level.blockMap(), object, x, y)) {
+            return Optional.empty();
         }
 
         BoundingBox box = BoundingBox.around(x, y, object.radius());
@@ -53,6 +60,40 @@ public final class Movement {
         return Optional.of(new Spot(sector, floor, ceiling, lowFloor));
     }
 
+    /**
+     * The first half of P_CheckPosition. A thing is only in the block of its center, but it can go out of it, so the
+     * blocks around are also looked at. Some monsters are wider than LARGEST_RADIUS, and sometimes they do not stop
+     * what is near them, as in the original.
+     */
+    private static boolean hitsThing(BlockMap blocks, MapObject object, int x, int y) {
+        BoundingBox box = BoundingBox.around(x, y, object.radius() + LARGEST_RADIUS);
+
+        for (int column = blocks.columnOf(box.left()); column <= blocks.columnOf(box.right()); column++) {
+            for (int row = blocks.rowOf(box.bottom()); row <= blocks.rowOf(box.top()); row++) {
+                for (MapObject other : blocks.objectsAt(column, row)) {
+                    if (collides(object, other, x, y)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * PIT_CheckThing: if a thing cannot be at a point because of another one. Heights do not matter: nothing goes over
+     * a solid thing. What is shot and what can be picked up come with the weapons and the items.
+     */
+    private static boolean collides(MapObject object, MapObject other, int x, int y) {
+        int distance = object.radius() + other.radius();
+
+        return other != object
+                && other.has(ObjectFlag.SOLID)
+                && Math.abs(other.x() - x) < distance
+                && Math.abs(other.y() - y) < distance;
+    }
+
     /** The middle of PIT_CheckLine: if a line stops a thing, whatever its heights are. */
     private static boolean isWall(Line line, MapObject object) {
         if (line.back() == null) {
@@ -79,7 +120,7 @@ public final class Movement {
             return false;
         }
 
-        object.moveTo(x, y, found.get());
+        object.moveTo(level, x, y, found.get());
         // Here the original also looks at the special lines that were crossed. They come with the doors and the lifts
 
         return true;

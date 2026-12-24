@@ -100,4 +100,35 @@ class MovementTest {
         assertFalse(move(level, put(level, ObjectKind.PLAYER, 32), 49));
         assertTrue(move(level, put(level, ObjectKind.TROOPSHOT, 32), 60));
     }
+
+    @Test
+    void solidThingsStopTheOthers() {
+        Level level = load(new TwoRooms());
+        MapObject barrel = put(level, ObjectKind.BARREL, 100);
+        barrel.enterMap(level);
+        put(level, ObjectKind.CLIP, 60).enterMap(level); // it does not stop anyone
+        MapObject player = put(level, ObjectKind.PLAYER, 32);
+
+        // Their radiuses are 10 and 16
+        assertTrue(move(level, player, 74));
+        assertFalse(move(level, player, 75));
+        barrel.setZ(Fixed.fromInt(1000)); // also over its head
+        assertFalse(move(level, player, 75));
+
+        // The barrel moves away, and where it was is free
+        barrel.setZ(barrel.floorZ());
+        assertTrue(move(level, barrel, 110));
+        assertTrue(move(level, player, 84));
+        assertFalse(move(level, player, 85));
+    }
+
+    @Test
+    void aThingOfTheNextBlockAlsoStops() {
+        Level level = load(new TwoRooms());
+        put(level, ObjectKind.BARREL, 120).enterMap(level); // the second block starts at 120
+        MapObject player = put(level, ObjectKind.PLAYER, 32);
+        assertEquals(1, level.blockMap().objectsAt(1, 0).size());
+        assertTrue(move(level, player, 94));
+        assertFalse(move(level, player, 95));
+    }
 }
