@@ -1,4 +1,4 @@
-// Ported from linuxdoom-1.10/r_main.c
+// Ported from linuxdoom-1.10/r_main.c and r_bsp.c (what R_AddLine and R_CheckBBox share)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render;
 
@@ -6,6 +6,7 @@ import doom.math.Angle;
 import doom.math.Fixed;
 import doom.math.Tables;
 import doom.video.Screen;
+import java.util.Optional;
 
 /** Turns points of the map into columns of the screen. It sees 90 degrees, 45 to each side of the center. */
 public final class View {
@@ -92,6 +93,57 @@ public final class View {
     /** The angle of a column from the center of the view: positive to the left. Column WIDTH is the right edge. */
     public int angleOf(int column) {
         return columnToAngle[column];
+    }
+
+    /**
+     * The columns between two directions of the map, cut at the edges of the screen. Empty if they are out of view or
+     * fall between two columns. R_AddLine and R_CheckBBox both have this code.
+     *
+     * @param start the direction of the left end
+     * @param end the direction of the right end, less than half a turn away
+     */
+    public Optional<ColumnRange> columnsBetween(int start, int end) {
+        int clipAngle = clipAngle();
+        int span = start - end;
+        // From the center of the view
+        int angle1 = start - camera.angle();
+        int angle2 = end - camera.angle();
+
+        int tspan = angle1 + clipAngle;
+
+        if (Angle.compare(tspan, 2 * clipAngle) > 0) {
+            tspan -= 2 * clipAngle;
+
+            // Totally off the left edge?
+            if (Angle.compare(tspan, span) >= 0) {
+                return Optional.empty();
+            }
+
+            angle1 = clipAngle;
+        }
+
+        tspan = clipAngle - angle2;
+
+        if (Angle.compare(tspan, 2 * clipAngle) > 0) {
+            tspan -= 2 * clipAngle;
+
+            // Totally off the right edge?
+            if (Angle.compare(tspan, span) >= 0) {
+                return Optional.empty();
+            }
+
+            angle2 = -clipAngle;
+        }
+
+        int x1 = columnAt(angle1);
+        int x2 = columnAt(angle2);
+
+        // Does not cross a pixel?
+        if (x1 == x2) {
+            return Optional.empty();
+        }
+
+        return Optional.of(new ColumnRange(x1, x2 - 1));
     }
 
     /** R_PointToAngle: the direction of a point of the map from the camera, in the 8 octants of the turn. */

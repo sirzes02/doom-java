@@ -1,8 +1,6 @@
 package doom.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Tag;
@@ -25,16 +23,12 @@ class ColumnClipperTest {
     }
 
     @Test
-    void knowsWhenTheScreenIsFull() {
+    void forgetsEverythingForANewPicture() {
         ColumnClipper clipper = new ColumnClipper();
-        clipper.cover(new ColumnRange(0, 200));
-        clipper.cover(new ColumnRange(100, View.WIDTH - 2)); // some columns twice
-        assertFalse(clipper.isFull());
-        clipper.cover(new ColumnRange(View.WIDTH - 1, View.WIDTH - 1));
-        assertTrue(clipper.isFull());
+        clipper.cover(new ColumnRange(0, View.WIDTH - 1));
+        assertEquals(List.of(), clipper.visibleParts(new ColumnRange(0, 5)));
 
         clipper.clear();
-        assertFalse(clipper.isFull());
         assertEquals(List.of(new ColumnRange(0, 5)), clipper.visibleParts(new ColumnRange(0, 5)));
     }
 }

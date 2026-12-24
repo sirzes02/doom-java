@@ -13,12 +13,10 @@ import java.util.List;
 public final class ColumnClipper {
 
     private final boolean[] covered = new boolean[View.WIDTH];
-    private int coveredCount;
 
     /** R_ClearClipSegs: nothing is covered, for a new picture. */
     public void clear() {
         Arrays.fill(covered, false);
-        coveredCount = 0;
     }
 
     /** The parts of a range that are still free, from left to right. */
@@ -46,13 +44,7 @@ public final class ColumnClipper {
         for (int x = range.first(); x <= range.last(); x++) {
             if (!covered[x]) {
                 covered[x] = true;
-                coveredCount++;
             }
         }
-    }
-
-    /** True if nothing else can be seen. */
-    public boolean isFull() {
-        return coveredCount == View.WIDTH;
     }
 }

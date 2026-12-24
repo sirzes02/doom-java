@@ -1,4 +1,5 @@
-// Ported from linuxdoom-1.10/r_bsp.c (R_RenderBSPNode, R_AddLine), r_main.c (R_ScaleFromGlobalAngle) and r_segs.c
+// Ported from linuxdoom-1.10/r_bsp.c (R_Subsector, R_CheckBBox, R_AddLine), r_main.c
+// (R_ScaleFromGlobalAngle) and r_segs.c
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render;
 
@@ -12,6 +13,7 @@ import doom.play.Seg;
 import doom.play.Side;
 import doom.play.SubSector;
 import doom.video.Screen;
+import doom.wad.MapBox;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,6 +21,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntConsumer;
 
 /**
  * Draws one picture of a level: its walls, then the floors, ceilings and sky that are seen between them, then its
@@ -85,27 +88,9 @@ public final class Walls {
         // validcount: a sector can have several subsectors, but its things are added once
         Set<Sector> seenSectors = Collections.newSetFromMap(new IdentityHashMap<>());
 
-        for (int number : level.bsp().nearToFar(view.camera().x(), view.camera().y())) {
-            if (clipper.isFull()) {
-                break;
-            }
-
-            SubSector subSector = level.subSectors().get(number);
-            Sector sector = subSector.sector();
-            // R_Subsector. The original finds no plane for a floor above the eyes or a ceiling under them; here it is
-            // found, but no wall reserves columns in it, so nothing of it is drawn
-            floorPlane = planes.find(sector.floorHeight(), sector.floorPicture(), sector.lightLevel());
-            ceilingPlane = planes.find(sector.ceilingHeight(), sector.ceilingPicture(), sector.lightLevel());
-
-            // R_AddSprites
-            if (seenSectors.add(sector)) {
-                sprites.addSector(sector, objects);
-            }
-
-            for (Seg seg : subSector.segs()) {
-                addSeg(seg, sector);
-            }
-        }
+        Camera camera = view.camera();
+        IntConsumer visit = number -> addSubSector(level.subSectors().get(number), objects, seenSectors);
+        level.bsp().walk(camera.x(), camera.y(), visit, this::mayBeSeen);
 
         planes.draw();
         sprites.draw(wallPieces);
@@ -127,6 +112,46 @@ public final class Walls {
         if (isSolid(seg, front)) {
             clipper.cover(columns.get());
         }
+    }
+
+    /** R_Subsector. */
+    private void addSubSector(SubSector subSector, List<MapObject> objects, Set<Sector> seenSectors) {
+        Sector sector = subSector.sector();
+        // The original finds no plane for a floor above the eyes or a ceiling under them; here it is found, but no wall
+        // reserves columns in it, so nothing of it is drawn
+        floorPlane = planes.find(sector.floorHeight(), sector.floorPicture(), sector.lightLevel());
+        ceilingPlane = planes.find(sector.ceilingHeight(), sector.ceilingPicture(), sector.lightLevel());
+
+        // R_AddSprites
+        if (seenSectors.add(sector)) {
+            sprites.addSector(sector, objects);
+        }
+
+        for (Seg seg : subSector.segs()) {
+            addSeg(seg, sector);
+        }
+    }
+
+    /** R_CheckBBox: false if everything in a box is out of view or behind solid walls already drawn. */
+    private boolean mayBeSeen(MapBox box) {
+        Camera camera = view.camera();
+        Optional<BoxEdges> edges = BoxEdges.of(box, camera.x(), camera.y());
+
+        if (edges.isEmpty()) {
+            return true; // the camera is inside
+        }
+
+        int start = view.angleTo(edges.get().leftX(), edges.get().leftY());
+        int end = view.angleTo(edges.get().rightX(), edges.get().rightY());
+
+        // Sitting on a line?
+        if (Angle.compare(start - end, Angle.ANG180) >= 0) {
+            return true;
+        }
+
+        Optional<ColumnRange> columns = view.columnsBetween(start, end);
+
+        return columns.isPresent() && !clipper.visibleParts(columns.get()).isEmpty();
     }
 
     /** The door of a closed door has two sides, but no room between its floor and its ceiling. */
@@ -155,59 +180,17 @@ public final class Walls {
                 && seg.side().middleTexture().equals(Side.NO_TEXTURE);
     }
 
-    /**
-     * R_AddLine, its first part: the columns a seg takes, hidden or not. Empty if it is out of view or seen from
-     * behind. Angles are unsigned, so they are compared with Angle.compare.
-     */
+    /** R_AddLine, its first part: the columns a seg takes, hidden or not. Empty if it is out of view or from behind. */
     private Optional<ColumnRange> columnsOf(Seg seg) {
-        int clipAngle = view.clipAngle();
-        int angle1 = view.angleTo(seg.start().x(), seg.start().y());
-        int angle2 = view.angleTo(seg.end().x(), seg.end().y());
+        int start = view.angleTo(seg.start().x(), seg.start().y());
+        int end = view.angleTo(seg.end().x(), seg.end().y());
+
         // Seen from its front, a seg goes from left to right: from a larger angle to a smaller one
-        int span = angle1 - angle2;
-
-        if (Angle.compare(span, Angle.ANG180) >= 0) {
+        if (Angle.compare(start - end, Angle.ANG180) >= 0) {
             return Optional.empty();
         }
 
-        angle1 -= view.camera().angle();
-        angle2 -= view.camera().angle();
-
-        int tspan = angle1 + clipAngle;
-
-        if (Angle.compare(tspan, 2 * clipAngle) > 0) {
-            tspan -= 2 * clipAngle;
-
-            // Totally off the left edge?
-            if (Angle.compare(tspan, span) >= 0) {
-                return Optional.empty();
-            }
-
-            angle1 = clipAngle;
-        }
-
-        tspan = clipAngle - angle2;
-
-        if (Angle.compare(tspan, 2 * clipAngle) > 0) {
-            tspan -= 2 * clipAngle;
-
-            // Totally off the right edge?
-            if (Angle.compare(tspan, span) >= 0) {
-                return Optional.empty();
-            }
-
-            angle2 = -clipAngle;
-        }
-
-        int x1 = view.columnAt(angle1);
-        int x2 = view.columnAt(angle2);
-
-        // Does not cross a pixel?
-        if (x1 == x2) {
-            return Optional.empty();
-        }
-
-        return Optional.of(new ColumnRange(x1, x2 - 1));
+        return view.columnsBetween(start, end);
     }
 
     /** R_StoreWallRange and R_RenderSegLoop. */

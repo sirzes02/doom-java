@@ -3,9 +3,12 @@
 package doom.render;
 
 import doom.math.Fixed;
+import doom.wad.MapBox;
 import doom.wad.MapNode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 
 /** The tree that cuts a map in two again and again, until each piece is a convex subsector. */
 public final class Bsp {
@@ -43,27 +46,39 @@ public final class Bsp {
     }
 
     /**
-     * Every subsector, from the nearest to the farthest from a point in fixed point: none can hide one that comes
-     * before it (R_RenderBSPNode).
+     * Goes through the subsectors from the nearest to the farthest from a point in fixed point: none can hide one that
+     * comes before it (R_RenderBSPNode).
+     *
+     * @param visit receives the number of each subsector
+     * @param mayBeSeen is asked about the box of the far half of each cut, when the near half is done: if the answer is
+     *     no, all that half is skipped
      */
-    public List<Integer> nearToFar(int x, int y) {
-        List<Integer> order = new ArrayList<>();
-        visit(root(), x, y, order);
-
-        return List.copyOf(order);
+    public void walk(int x, int y, IntConsumer visit, Predicate<MapBox> mayBeSeen) {
+        walkFrom(root(), x, y, visit, mayBeSeen);
     }
 
-    private void visit(int child, int x, int y, List<Integer> order) {
+    private void walkFrom(int child, int x, int y, IntConsumer visit, Predicate<MapBox> mayBeSeen) {
         if (isSubSector(child)) {
-            order.add(subSectorNumber(child));
+            visit.accept(subSectorNumber(child));
             return;
         }
 
         MapNode node = nodes.get(child);
-        int side = pointOnSide(x, y, node);
-        visit(node.child(side), x, y, order);
-        // The original skips this half when it is out of the player's view (R_CheckBBox). That comes with the view
-        visit(node.child(side ^ 1), x, y, order);
+        int near = pointOnSide(x, y, node);
+        int far = near ^ 1;
+        walkFrom(node.child(near), x, y, visit, mayBeSeen);
+
+        if (mayBeSeen.test(node.box(far))) {
+            walkFrom(node.child(far), x, y, visit, mayBeSeen);
+        }
+    }
+
+    /** All the subsectors, in the same order. */
+    public List<Integer> nearToFar(int x, int y) {
+        List<Integer> order = new ArrayList<>();
+        walk(x, y, order::add, box -> true);
+
+        return List.copyOf(order);
     }
 
     /**

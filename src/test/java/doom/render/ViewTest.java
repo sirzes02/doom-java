@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import doom.math.Angle;
 import doom.math.Fixed;
+import java.util.Optional;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -74,5 +75,19 @@ class ViewTest {
         assertNear(Angle.ANG45, view.angleOf(0));
         assertNear(0, view.angleOf(View.CENTER_X));
         assertNear(-Angle.ANG45, view.angleOf(View.WIDTH));
+    }
+
+    @Test
+    void cutsTheColumnsBetweenTwoDirectionsAtTheEdgesOfTheScreen() {
+        View view = lookingFrom(0, 0);
+        int angle30 = 0x15555555;
+        // 160 * tan(30) = 92 columns to each side of the center
+        assertEquals(Optional.of(new ColumnRange(68, 252)), view.columnsBetween(angle30, -angle30));
+        assertEquals(Optional.of(new ColumnRange(0, 159)), view.columnsBetween(Angle.ANG90, 0));
+        assertEquals(Optional.of(new ColumnRange(160, 319)), view.columnsBetween(0, -Angle.ANG90));
+
+        assertEquals(Optional.empty(), view.columnsBetween(Angle.ANG90 + angle30, Angle.ANG90)); // to the left
+        assertEquals(Optional.empty(), view.columnsBetween(-Angle.ANG90, -Angle.ANG90 - angle30)); // to the right
+        assertEquals(Optional.empty(), view.columnsBetween(1, 0)); // between two columns
     }
 }

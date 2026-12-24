@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import doom.math.Fixed;
 import doom.wad.MapBox;
 import doom.wad.MapNode;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -78,5 +79,23 @@ class BspTest {
     void rejectsADamagedTree() {
         List<MapNode> ownChild = List.of(node(0, 0, 1, 0, 0, LEAF)); // node 0 is its own child
         assertThrows(IllegalArgumentException.class, () -> new Bsp(ownChild));
+    }
+
+    @Test
+    void skipsTheFarHalfWhenItsBoxCannotBeSeen() {
+        MapBox east = new MapBox(10, -10, 0, 10);
+        MapBox west = new MapBox(10, -10, -10, 0);
+        // The same three subsectors, with the boxes of the first cut
+        Bsp bsp = new Bsp(List.of(NODES.get(0), new MapNode(0, 0, 0, 1, east, west, LEAF | 0, 0)));
+
+        List<Integer> visited = new ArrayList<>();
+        List<MapBox> asked = new ArrayList<>();
+        bsp.walk(at(5), at(5), visited::add, box -> {
+            asked.add(box);
+            return false;
+        });
+
+        assertEquals(List.of(0), visited);
+        assertEquals(List.of(west), asked); // never about the near half
     }
 }
