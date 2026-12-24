@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import doom.math.Angle;
 import doom.math.Fixed;
 import doom.play.MapObject;
+import doom.play.ObjectKind;
 import doom.play.Sector;
 import doom.testsupport.TextureWad;
 import doom.video.Screen;
@@ -53,7 +54,7 @@ class SpritesTest {
 
     /** A thing standing on the floor, looking at an angle. */
     private static MapObject thing(String sprite, int x, int y, int angle, Sector sector) {
-        return new MapObject(Fixed.fromInt(x), Fixed.fromInt(y), 0, angle, sprite, 0, false, sector);
+        return new MapObject(ObjectKind.BARREL, Fixed.fromInt(x), Fixed.fromInt(y), 0, angle, sprite, 0, false, sector);
     }
 
     /** What is seen from (0, 0) with the eyes at 16, looking east, of these things. */
@@ -134,5 +135,12 @@ class SpritesTest {
         Sector dark = new Sector(0, Fixed.fromInt(128), "FLOOR", "CEILING", 96, 0, 0);
         assertEquals(16, look(dark, thing("LAMP", 64, 0, 0, dark)).pixel(150, 100));
         assertEquals(26, look(dark, thing("LAMP", 128, 0, 0, dark)).pixel(155, 100));
+    }
+
+    @Test
+    void doesNotDrawTheThingsThatAreNotInTheirSector() {
+        // The place where a teleport leads
+        MapObject exit = new MapObject(ObjectKind.TELEPORTMAN, Fixed.fromInt(64), 0, 0, 0, "BAR1", 0, false, SECTOR);
+        assertEquals(true, isEmpty(look(SECTOR, exit)));
     }
 }

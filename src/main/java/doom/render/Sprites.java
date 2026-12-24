@@ -5,7 +5,9 @@ package doom.render;
 import doom.math.Angle;
 import doom.math.Fixed;
 import doom.math.Tables;
+import doom.play.Info;
 import doom.play.MapObject;
+import doom.play.ObjectFlag;
 import doom.play.Sector;
 import doom.video.Screen;
 import java.util.ArrayList;
@@ -59,10 +61,17 @@ final class Sprites {
 
         for (MapObject object : objects.reversed()) {
             // The same sector, not an equal one: records compare their values
-            if (object.sector() == sector) {
+            if (object.sector() == sector && !isUnseen(object)) {
                 project(object, light);
             }
         }
+    }
+
+    /**
+     * The original does not put these things in the list of their sector: the places where teleports lead, for example.
+     */
+    private static boolean isUnseen(MapObject object) {
+        return Info.of(object.kind()).flags().contains(ObjectFlag.NOSECTOR);
     }
 
     /**

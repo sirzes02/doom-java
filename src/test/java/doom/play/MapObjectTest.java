@@ -3,6 +3,7 @@ package doom.play;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import doom.math.Angle;
@@ -24,7 +25,7 @@ class MapObjectTest {
                         .thing(32, 32, 0, 15, 2) // a dead player, only in the medium skill
                         .thing(32, 32, 0, 2035, 5) // a barrel, but not in the medium skill
                         .thing(32, 32, 0, 2035, 7 | 16) // only with several players
-                        .thing(32, 32, 0, 9999, 7) // unknown
+                        .thing(32, 32, 0, 11, 7) // a place of a deathmatch
                         .build()),
                 "E1M1");
 
@@ -33,6 +34,7 @@ class MapObjectTest {
         assertEquals(2, objects.size());
 
         MapObject lamp = objects.get(0);
+        assertEquals(ObjectKind.MISC31, lamp.kind());
         assertEquals(Fixed.fromInt(96), lamp.x());
         assertEquals(Fixed.fromInt(32), lamp.y());
         assertEquals(Fixed.fromInt(8), lamp.z()); // the floor of the second room
@@ -44,5 +46,21 @@ class MapObjectTest {
 
         assertEquals(13, objects.get(1).frame()); // N
         assertFalse(objects.get(1).bright());
+    }
+
+    @Test
+    void hangsSomeThingsFromTheCeiling() {
+        // A body of 68, in the first room, of 128
+        Level level = MapLoader.load(
+                new WadFile(new TwoRooms().thing(32, 32, 0, 49, 7).build()), "E1M1");
+        assertEquals(
+                Fixed.fromInt(128 - 68), MapObject.spawnAll(level).getFirst().z());
+    }
+
+    @Test
+    void rejectsAnUnknownThing() {
+        Level level = MapLoader.load(
+                new WadFile(new TwoRooms().thing(32, 32, 0, 9999, 7).build()), "E1M1");
+        assertThrows(IllegalArgumentException.class, () -> MapObject.spawnAll(level));
     }
 }

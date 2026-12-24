@@ -57,7 +57,7 @@ At the end: walking through E1M1 in 3D, without collisions.
 
 At the end: the game can be played.
 
-- [ ] `info` → `doom.play.Info`: states and kinds of things
+- [x] `info` → `doom.play.Info`, with `State`, `ObjectInfo` and `ObjectFlag`: states and kinds of things, copied by `scripts/generate-info.sh`
 - [ ] `d_think.h`, `p_tick` → `doom.play.Thinker`
 - [ ] `d_ticcmd.h`, `d_player.h`, `d_items` → `doom.play.Player`
 - [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`: what is needed to see the things of a level (P_SpawnMapThing with the things of E1M1) is done
