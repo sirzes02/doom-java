@@ -9,6 +9,7 @@ import doom.math.Angle;
 import doom.math.Fixed;
 import doom.testsupport.TwoRooms;
 import doom.wad.WadFile;
+import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,11 +26,17 @@ class MapLoaderTest {
     void readsSectorsAndSides() {
         Level level = twoRooms();
         assertEquals(2, level.sectors().size());
-        assertEquals(
-                new Sector(Fixed.fromInt(8), Fixed.fromInt(72), "NUKAGE1", "F_SKY1", 255, 7, 5),
-                level.sectors().get(1));
 
+        Sector second = level.sectors().get(1);
+        assertEquals(Fixed.fromInt(8), second.floorHeight());
+        assertEquals(Fixed.fromInt(72), second.ceilingHeight());
+        assertEquals("NUKAGE1", second.floorPicture());
+        assertEquals("F_SKY1", second.ceilingPicture());
+        assertEquals(255, second.lightLevel());
+        assertEquals(7, second.special());
+        assertEquals(5, second.tag());
         assertEquals(4, level.sides().size());
+
         Side secondRoom = level.sides().get(3);
         assertEquals("BROWN1", secondRoom.middleTexture());
         assertEquals(Fixed.fromInt(16), secondRoom.textureOffset());
@@ -83,5 +90,13 @@ class MapLoaderTest {
     void rejectsAMapThatUsesPiecesItDoesNotHave(String emptied) {
         WadFile wad = new WadFile(TwoRooms.wad(emptied));
         assertThrows(IllegalArgumentException.class, () -> MapLoader.load(wad, "E1M1"));
+    }
+
+    @Test
+    void tellsEachSectorItsLines() {
+        Level level = twoRooms();
+        List<Line> lines = level.lines();
+        assertEquals(List.of(lines.get(0), lines.get(1)), level.sectors().get(0).lines());
+        assertEquals(List.of(lines.get(1), lines.get(2)), level.sectors().get(1).lines()); // the step is in both
     }
 }

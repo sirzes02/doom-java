@@ -38,6 +38,7 @@ public final class MapLoader {
         List<Line> lines = MapFormat.readLineDefs(lump(wad, name, MapLump.LINEDEFS)).stream()
                 .map(line -> line(line, vertexes, sides))
                 .toList();
+        groupLines(lines);
         List<Seg> segs = MapFormat.readSegs(lump(wad, name, MapLump.SEGS)).stream()
                 .map(seg -> seg(seg, vertexes, lines))
                 .toList();
@@ -94,6 +95,23 @@ public final class MapLoader {
                 stored.tag(),
                 sideAt(sides, stored.frontSide()),
                 sideAt(sides, stored.backSide()));
+    }
+
+    /** P_GroupLines: tells each sector which lines it has. */
+    private static void groupLines(List<Line> lines) {
+        for (Line line : lines) {
+            Sector front = line.front() == null ? null : line.front().sector();
+            Sector back = line.back() == null ? null : line.back().sector();
+
+            if (front != null) {
+                front.addLine(line);
+            }
+
+            // A line with the same sector on both sides counts once
+            if (back != null && back != front) {
+                back.addLine(line);
+            }
+        }
     }
 
     /** P_LoadSegs. */

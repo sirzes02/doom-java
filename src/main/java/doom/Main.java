@@ -11,13 +11,13 @@ import doom.app.ScreenPpm;
 import doom.app.TicCounter;
 import doom.app.Version;
 import doom.math.Fixed;
-import doom.math.Random;
 import doom.platform.SystemClock;
 import doom.platform.Window;
 import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.MapObject;
 import doom.play.Sector;
+import doom.play.World;
 import doom.render.Camera;
 import doom.render.ColorMap;
 import doom.render.Draw;
@@ -101,8 +101,7 @@ public final class Main {
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
         Level level = MapLoader.load(wad, "E1M1");
-        Random random = new Random(); // P_Random: the numbers of the simulation
-        List<MapObject> objects = MapObject.spawnAll(level, random);
+        World world = new World(level);
         Graphics graphics = Graphics.read(wad);
         MapThing start = playerStart(level);
         FreeWalk walk = new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), MapObject.angleOf(start));
@@ -141,7 +140,7 @@ public final class Main {
             for (int i = 0; i < ticsToRun; i++) {
                 if (!onTitle) {
                     walk.update(keyboard);
-                    MapObject.updateAll(objects);
+                    world.update();
                 }
             }
 
@@ -150,7 +149,7 @@ public final class Main {
             } else {
                 int floor = level.sectorAt(walk.x(), walk.y()).floorHeight();
                 view.setCamera(new Camera(walk.x(), walk.y(), floor + VIEW_HEIGHT, walk.angle()));
-                walls.draw(level, objects);
+                walls.draw(level, world.objects());
             }
 
             window.show(screen);

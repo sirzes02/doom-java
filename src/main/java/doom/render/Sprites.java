@@ -55,12 +55,10 @@ final class Sprites {
      * R_AddSprites: the things of a sector, which has to be added only once in a picture. The last thing that came into
      * the sector goes first, as in its thinglist.
      */
-    @SuppressWarnings("ReferenceEquality") // the same sector, not an equal one, as the original compares pointers
     void addSector(Sector sector, List<MapObject> objects) {
         int light = sector.lightLevel() >> Lights.LIGHT_SEG_SHIFT;
 
         for (MapObject object : objects.reversed()) {
-            // The same sector, not an equal one: records compare their values
             if (object.sector() == sector && !isUnseen(object)) {
                 project(object, light);
             }

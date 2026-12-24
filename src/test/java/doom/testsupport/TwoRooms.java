@@ -38,6 +38,7 @@ public final class TwoRooms {
     private int secondLight = 255;
     private String stepMiddle = "-";
     private final List<int[]> extraThings = new ArrayList<>();
+    private int secondSpecial = 7;
 
     public static byte[] wad() {
         return new TwoRooms().build();
@@ -215,6 +216,12 @@ public final class TwoRooms {
         return this;
     }
 
+    /** What the second room does: blink, hurt... */
+    public TwoRooms secondSpecial(int special) {
+        secondSpecial = special;
+        return this;
+    }
+
     public byte[] build() {
         return build("");
     }
@@ -269,7 +276,7 @@ public final class TwoRooms {
                 .shorts(secondFloor, secondCeiling)
                 .name("NUKAGE1")
                 .name("F_SKY1")
-                .shorts(secondLight, 7, 5);
+                .shorts(secondLight, secondSpecial, 5);
 
         WadBuilder wad = new WadBuilder().lump("E1M1", "");
         add(wad, emptied, "THINGS", things);
