@@ -26,6 +26,7 @@ public final class TwoRooms {
     private int wallTextureOffset;
     private int wallRowOffset;
     private int wallFlags;
+    private int wallSpecial;
     private String stepUpper = "-";
     private String stepLower = "STEP1";
     private int stepFlags;
@@ -58,7 +59,7 @@ public final class TwoRooms {
      * The textures of the map, each of a single color so that tests know which one is drawn: STARTAN3 is 10, STEP1 20,
      * BROWN1 30 and DOOR 40. In COLUMNS each pixel is the number of its column, and in ROWS, 72 tall, of its row. LIGHT
      * is of color 255, which the lights of TextureWad.colorMap() turn into the number of their map. FIRST is never
-     * drawn, like the first texture of any WAD. SKY1 is 50, and the flats FLOOR4_8 60, CEIL3_5 70 and NUKAGE1 80.
+     * drawn, like the first texture of any WAD. SKY1 is 50, and the flats FLOOR4_8 60, CEIL3_5 70 and FLAT14 80.
      * GRATING, 32 tall, has 8 rows of color 90, a hole of 16 and 8 rows of color 91.
      */
     public static Graphics graphics() {
@@ -112,7 +113,7 @@ public final class TwoRooms {
                         TextureWad.plainFlat(60),
                         "CEIL3_5",
                         TextureWad.plainFlat(70),
-                        "NUKAGE1",
+                        "FLAT14",
                         TextureWad.plainFlat(80)),
                 Map.of("BAR1A0", barrel(), "PLAYA0", barrel()));
     }
@@ -147,6 +148,12 @@ public final class TwoRooms {
     /** More flags for the line of that wall, such as MapLineDef.LOWER_UNPEGGED. */
     public TwoRooms wallFlags(int flags) {
         wallFlags = flags;
+        return this;
+    }
+
+    /** What the line of that wall does: 48 makes it scroll. */
+    public TwoRooms wallSpecial(int special) {
+        wallSpecial = special;
         return this;
     }
 
@@ -235,7 +242,7 @@ public final class TwoRooms {
         }
 
         Bytes lines = new Bytes()
-                .shorts(0, 1, 1 | wallFlags, 0, 0, 0, -1) // the wall of the first room
+                .shorts(0, 1, 1 | wallFlags, wallSpecial, 0, 0, -1) // the wall of the first room
                 .shorts(2, 3, 4 | stepFlags, 0, 0, 1, 2) // the step, with two sides
                 .shorts(4, 5, 1, 11, 5, 3, -1); // the wall of the second room, which ends the level
         Bytes sides = new Bytes()
@@ -274,7 +281,7 @@ public final class TwoRooms {
                 .name(firstCeiling)
                 .shorts(firstLight, 0, 0)
                 .shorts(secondFloor, secondCeiling)
-                .name("NUKAGE1")
+                .name("FLAT14")
                 .name("F_SKY1")
                 .shorts(secondLight, secondSpecial, 5);
 

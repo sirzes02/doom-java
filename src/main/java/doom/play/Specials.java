@@ -2,7 +2,10 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
-/** What some sectors do by themselves. For now, only their lights. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** What some sectors and walls do by themselves. For now, the lights and the walls that scroll. */
 public final class Specials {
 
     /** FASTDARK: how many tics a fast strobe is dark. */
@@ -10,6 +13,9 @@ public final class Specials {
 
     /** SLOWDARK: the same for a slow one, a second. */
     private static final int SLOW_DARK = 35;
+
+    /** The special of a line whose front side scrolls. */
+    private static final int SCROLLING_WALL = 48;
 
     private Specials() {}
 
@@ -33,6 +39,19 @@ public final class Specials {
                 }
             }
         }
+    }
+
+    /** P_SpawnSpecials, its second part: the sides that scroll. */
+    static List<Side> scrollingSides(Level level) {
+        List<Side> sides = new ArrayList<>();
+
+        for (Line line : level.lines()) {
+            if (line.special() == SCROLLING_WALL && line.front() != null) {
+                sides.add(line.front());
+            }
+        }
+
+        return sides;
     }
 
     /** getNextSector: the sector on the other side of a line, or null if there is none. */

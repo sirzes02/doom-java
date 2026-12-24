@@ -25,6 +25,36 @@ class FlatsTest {
         assertThrows(IllegalArgumentException.class, () -> flats.find("NOTHING"));
     }
 
+    /** With these lumps between the marks. Each flat is filled with its number in this list. */
+    private static Flats flats(String... names) {
+        WadBuilder wad = new WadBuilder().lump("F_START", "");
+
+        for (int i = 0; i < names.length; i++) {
+            wad.lump(names[i], names[i].endsWith("_START") ? new byte[0] : TextureWad.plainFlat(i));
+        }
+
+        return new Flats(new WadFile(wad.lump("F_END", "").build()));
+    }
+
+    @Test
+    void changesTheAnimatedOnes() {
+        Flats flats = flats("NUKAGE1", "NUKAGE2", "NUKAGE3", "FLOOR1");
+        assertEquals(0, flats.find("NUKAGE1").pixel(0, 0));
+        flats.update(8);
+        assertEquals(1, flats.find("NUKAGE1").pixel(0, 0));
+        assertEquals(0, flats.find("NUKAGE3").pixel(0, 0));
+        assertEquals(3, flats.find("FLOOR1").pixel(0, 0));
+    }
+
+    @Test
+    void countsTheMarksInBetween() {
+        Flats flats = flats("F1_START", "NUKAGE1", "NUKAGE2", "NUKAGE3");
+        assertThrows(IllegalArgumentException.class, () -> flats.find("F1_START"));
+        // The mark is the number 0 and the first flat the 1: the cycle starts with the second one
+        flats.update(0);
+        assertEquals(2, flats.find("NUKAGE1").pixel(0, 0));
+    }
+
     @Test
     void needsItsMarks() {
         assertThrows(

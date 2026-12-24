@@ -109,6 +109,24 @@ class TexturesTest {
     }
 
     @Test
+    void changesTheAnimatedOnes() {
+        Textures textures = new Textures(new WadFile(TextureWad.wad(
+                List.of(patch("aaaa"), patch("bbbb"), patch("cccc")),
+                List.of(
+                        texture("FIRST", 1, 4, place(0, 0, 0)),
+                        texture("PLAIN", 1, 4, place(0, 0, 0)),
+                        texture("WALL", 1, 4, place(0, 0, 0)),
+                        texture("SLADRIP1", 1, 4, place(0, 0, 0)),
+                        texture("SLADRIP2", 1, 4, place(1, 0, 0)),
+                        texture("SLADRIP3", 1, 4, place(2, 0, 0))))));
+        assertEquals("aaaa", text(textures.find("SLADRIP1").orElseThrow(), 0, 4));
+        textures.update(8);
+        assertEquals("bbbb", text(textures.find("SLADRIP1").orElseThrow(), 0, 4));
+        assertEquals("aaaa", text(textures.find("SLADRIP3").orElseThrow(), 0, 4));
+        assertEquals("aaaa", text(textures.find("PLAIN").orElseThrow(), 0, 4));
+    }
+
+    @Test
     void knowsItsHoles() {
         Textures textures = new Textures(new WadFile(TextureWad.wad(
                 List.of(TextureWad.patchWithHoles('.', ".ab.", "c..d"), patch("12")),

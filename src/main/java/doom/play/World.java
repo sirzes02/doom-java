@@ -2,6 +2,7 @@
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
+import doom.math.Fixed;
 import doom.math.Random;
 import java.util.Collections;
 import java.util.List;
@@ -17,11 +18,18 @@ public final class World {
     private final List<MapObject> objects;
     private final Thinkers thinkers = new Thinkers();
 
+    /** linespeciallist: the walls that scroll. */
+    private final List<Side> scrollingSides;
+
+    /** leveltime: how many tics have passed. */
+    private int tic;
+
     /** Puts in a level its things and then its special sectors: in this order they take their random numbers. */
     public World(Level level) {
         this.level = level;
         this.objects = MapObject.spawnAll(level, random);
         Specials.spawnAll(this);
+        this.scrollingSides = Specials.scrollingSides(level);
     }
 
     /** One tic. */
@@ -29,6 +37,18 @@ public final class World {
         // In the original the things are thinkers too, the first ones of the list
         MapObject.updateAll(objects);
         thinkers.run(this);
+
+        // P_UpdateSpecials: a column in each tic. After 15 minutes the number overflows, and nothing is noticed
+        for (Side side : scrollingSides) {
+            side.setTextureOffset(side.textureOffset() + Fixed.FRAC_UNIT);
+        }
+
+        tic++;
+    }
+
+    /** How many tics have passed. */
+    public int tic() {
+        return tic;
     }
 
     public Level level() {

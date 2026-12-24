@@ -30,7 +30,7 @@ class MapLoaderTest {
         Sector second = level.sectors().get(1);
         assertEquals(Fixed.fromInt(8), second.floorHeight());
         assertEquals(Fixed.fromInt(72), second.ceilingHeight());
-        assertEquals("NUKAGE1", second.floorPicture());
+        assertEquals("FLAT14", second.floorPicture());
         assertEquals("F_SKY1", second.ceilingPicture());
         assertEquals(255, second.lightLevel());
         assertEquals(7, second.special());
@@ -77,7 +77,7 @@ class MapLoaderTest {
         assertEquals(
                 "FLOOR4_8", level.sectorAt(Fixed.fromInt(32), Fixed.fromInt(32)).floorPicture());
         assertEquals(
-                "NUKAGE1", level.sectorAt(Fixed.fromInt(96), Fixed.fromInt(32)).floorPicture());
+                "FLAT14", level.sectorAt(Fixed.fromInt(96), Fixed.fromInt(32)).floorPicture());
 
         SubSector second = level.subSectors().get(1);
         assertEquals(2, second.segs().size());

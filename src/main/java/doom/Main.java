@@ -140,6 +140,7 @@ public final class Main {
             for (int i = 0; i < ticsToRun; i++) {
                 if (!onTitle) {
                     walk.update(keyboard);
+                    graphics.update(world.tic());
                     world.update();
                 }
             }

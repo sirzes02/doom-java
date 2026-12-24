@@ -11,4 +11,10 @@ public record Graphics(Textures textures, Flats flats, SpriteFrames sprites, Lig
     public static Graphics read(WadFile wad) {
         return new Graphics(new Textures(wad), new Flats(wad), new SpriteFrames(wad), new Lights(wad));
     }
+
+    /** Moves the animated pictures to a tic, counted from 0. */
+    public void update(int tic) {
+        textures.update(tic);
+        flats.update(tic);
+    }
 }

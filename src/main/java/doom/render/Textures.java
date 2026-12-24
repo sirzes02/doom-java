@@ -1,4 +1,5 @@
 // Ported from linuxdoom-1.10/r_data.c (R_InitTextures, R_GenerateLookup, R_GenerateComposite, R_DrawColumnInCache)
+// and p_spec.c (animdefs)
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.render;
 
@@ -30,8 +31,25 @@ public final class Textures {
     /** A post starts with its row, its length and an unused byte. */
     private static final int POST_HEADER_SIZE = 3;
 
+    /** The textures that are animated, in Doom and in Doom II. */
+    private static final List<Animations.Names> ANIMATIONS = List.of(
+            new Animations.Names("BLODGR1", "BLODGR4"),
+            new Animations.Names("SLADRIP1", "SLADRIP3"),
+            new Animations.Names("BLODRIP1", "BLODRIP4"),
+            new Animations.Names("FIREWALA", "FIREWALL"),
+            new Animations.Names("GSTFONT1", "GSTFONT3"),
+            new Animations.Names("FIRELAV3", "FIRELAVA"),
+            new Animations.Names("FIREMAG1", "FIREMAG3"),
+            new Animations.Names("FIREBLU1", "FIREBLU2"),
+            new Animations.Names("ROCKRED1", "ROCKRED3"),
+            new Animations.Names("BFALL1", "BFALL4"),
+            new Animations.Names("SFALL1", "SFALL4"),
+            new Animations.Names("WFALL1", "WFALL4"),
+            new Animations.Names("DBRAIN1", "DBRAIN4"));
+
     private final List<Texture> textures = new ArrayList<>();
     private final Map<String, Integer> numbers = new HashMap<>();
+    private final Animations animations;
 
     /** IllegalArgumentException if a lump is missing or damaged. */
     public Textures(WadFile wad) {
@@ -42,12 +60,19 @@ public final class Textures {
         if (wad.find("TEXTURE2").isPresent()) {
             addLump(wad, "TEXTURE2", patchNames);
         }
+
+        animations = new Animations(numbers, textures.size(), ANIMATIONS);
+    }
+
+    /** Moves the animations to a tic. */
+    void update(int tic) {
+        animations.update(tic);
     }
 
     /**
      * R_TextureNumForName: empty for "-", which means no texture. The original uses the number 0 for that, so the first
-     * texture of the WAD is never drawn either. IllegalArgumentException if there is none with that name, in upper or
-     * lower case.
+     * texture of the WAD is never drawn either. If it is animated, it gives the one that is seen now.
+     * IllegalArgumentException if there is none with that name, in upper or lower case.
      */
     public Optional<Texture> find(String name) {
         if (name.startsWith("-")) {
@@ -60,7 +85,7 @@ public final class Textures {
             throw new IllegalArgumentException("texture not found: " + name);
         }
 
-        return number == 0 ? Optional.empty() : Optional.of(textures.get(number));
+        return number == 0 ? Optional.empty() : Optional.of(textures.get(animations.current(number)));
     }
 
     /** PNAMES: the names of the patches that textures can use. Textures refer to them by number. */

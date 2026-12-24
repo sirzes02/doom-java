@@ -45,7 +45,7 @@ At the end: walking through E1M1 in 3D, without collisions.
 
 - [ ] `r_defs.h`, `r_state.h`, `r_local.h`, `d_textur.h` → `doom.play` for the map (Level, Sector, Line...), the rest in `doom.render`
 - [ ] `p_setup` → `doom.play.MapLoader`: what the renderer uses; the block map, the reject table and the things come in phase 6
-- [ ] `r_data` → `doom.render.Textures`, `Flats`, `SpritePicture` and `Lights`: the textures with the posts of their columns, the flats, the sprite pictures (R_InitSpriteLumps) and the colormaps are done; animations come later
+- [x] `r_data` → `doom.render.Textures`, `Flats`, `SpritePicture` and `Lights`: the textures with the posts of their columns, the flats, the sprite pictures (R_InitSpriteLumps) and the colormaps
 - [ ] `r_draw` → `doom.render.Draw`: the wall column and the floor span, with their light, are done
 - [ ] `r_main` → `doom.render.View`: the camera, R_PointToAngle, R_PointToDist, R_ScaleFromGlobalAngle and the light tables (scalelight and zlight, in `Lights`) are done
 - [x] `r_bsp` → `doom.render.Bsp`, `BoxEdges`, `ColumnClipper` and `Walls`: the order of the subsectors, skipping what is out of view, and which columns of each wall can be seen
@@ -64,7 +64,7 @@ At the end: the game can be played.
 - [ ] `p_maputl`, `p_map`, `p_sight` → `doom.play`: movement, collisions and line of sight
 - [ ] `p_user`, `p_pspr` → `doom.play`: the player and the weapons
 - [ ] `p_inter`, `p_enemy` → `doom.play`: damage, items and monsters
-- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: the lights that change by themselves (`Specials` and `SectorLights`) are done; those that a switch changes come later
+- [ ] `p_spec`, `p_doors`, `p_floor`, `p_ceilng`, `p_plats`, `p_lights`, `p_switch`, `p_telept` → `doom.play`: the lights that change by themselves (`Specials` and `SectorLights`), the animated flats and textures (`doom.render.Animations`) and the walls that scroll are done; those that a switch changes come later
 
 ## Phase 7: the game around it
 
