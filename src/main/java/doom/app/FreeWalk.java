@@ -2,10 +2,14 @@ package doom.app;
 
 import doom.math.Fixed;
 import doom.math.Tables;
+import doom.play.Level;
+import doom.play.MapObject;
+import doom.play.Movement;
+import doom.play.World;
 
 /**
- * Walks through the map with the arrow keys, and through its walls too. Not in the original: it lets us look around
- * until there is a player.
+ * Moves the player with the arrow keys. Not in the original: it lets us walk until the player has its own movement,
+ * with its speed and its weight. The walls already stop it.
  */
 public final class FreeWalk {
 
@@ -15,50 +19,38 @@ public final class FreeWalk {
     /** What the player turns in a tic with the arrows: angleturn in g_game.c, which is added << 16. */
     private static final int TURN = 640 << 16;
 
-    private int x;
-    private int y;
-    private int angle;
+    private FreeWalk() {}
 
-    /** Where it starts, in fixed point, and where it looks. */
-    public FreeWalk(int x, int y, int angle) {
-        this.x = x;
-        this.y = y;
-        this.angle = angle;
-    }
+    /** Moves the player one tic. */
+    public static void update(World world, Keyboard keyboard) {
+        MapObject player = world.player();
 
-    /** Moves one tic. */
-    public void update(Keyboard keyboard) {
         if (keyboard.isDown(Keys.LEFT_ARROW)) {
-            angle += TURN;
+            player.setAngle(player.angle() + TURN);
         }
 
         if (keyboard.isDown(Keys.RIGHT_ARROW)) {
-            angle -= TURN;
+            player.setAngle(player.angle() - TURN);
         }
 
-        int stepX = Fixed.mul(SPEED, Tables.cosine(angle));
-        int stepY = Fixed.mul(SPEED, Tables.sine(angle));
+        boolean forward = keyboard.isDown(Keys.UP_ARROW);
 
-        if (keyboard.isDown(Keys.UP_ARROW)) {
-            x += stepX;
-            y += stepY;
-        }
-
-        if (keyboard.isDown(Keys.DOWN_ARROW)) {
-            x -= stepX;
-            y -= stepY;
+        if (forward != keyboard.isDown(Keys.DOWN_ARROW)) {
+            walk(world.level(), player, forward ? SPEED : -SPEED);
         }
     }
 
-    public int x() {
-        return x;
-    }
+    private static void walk(Level level, MapObject player, int speed) {
+        int x = player.x() + Fixed.mul(speed, Tables.cosine(player.angle()));
+        int y = player.y() + Fixed.mul(speed, Tables.sine(player.angle()));
 
-    public int y() {
-        return y;
-    }
-
-    public int angle() {
-        return angle;
+        // If it cannot go there, only to the north or the south, and if not, only to the east or the west. So it
+        // slides along the walls that go in those directions. The original does it when nothing better works
+        // (P_SlideMove)
+        if (Movement.tryMove(level, player, x, y)
+                || Movement.tryMove(level, player, player.x(), y)
+                || Movement.tryMove(level, player, x, player.y())) {
+            player.setZ(player.floorZ()); // without weight, it goes down the steps at once
+        }
     }
 }

@@ -103,8 +103,6 @@ public final class Main {
         Level level = MapLoader.load(wad, "E1M1");
         World world = new World(level);
         Graphics graphics = Graphics.read(wad);
-        MapThing start = playerStart(level);
-        FreeWalk walk = new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), MapObject.angleOf(start));
         Screen screen = new Screen();
         View view = new View();
         Walls walls = new Walls(view, graphics, screen);
@@ -139,7 +137,7 @@ public final class Main {
 
             for (int i = 0; i < ticsToRun; i++) {
                 if (!onTitle) {
-                    walk.update(keyboard);
+                    FreeWalk.update(world, keyboard);
                     graphics.update(world.tic());
                     world.update();
                 }
@@ -148,8 +146,8 @@ public final class Main {
             if (onTitle) {
                 screen.copyFrom(title);
             } else {
-                int floor = level.sectorAt(walk.x(), walk.y()).floorHeight();
-                view.setCamera(new Camera(walk.x(), walk.y(), floor + VIEW_HEIGHT, walk.angle()));
+                MapObject player = world.player();
+                view.setCamera(new Camera(player.x(), player.y(), player.z() + VIEW_HEIGHT, player.angle()));
                 walls.draw(level, world.objects());
             }
 

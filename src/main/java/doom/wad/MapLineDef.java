@@ -15,6 +15,12 @@ package doom.wad;
  */
 public record MapLineDef(int start, int end, int flags, int special, int tag, int frontSide, int backSide) {
 
+    /** ML_BLOCKING: nothing that walks can cross it, although it may have two sides. */
+    public static final int BLOCKS = 1;
+
+    /** ML_BLOCKMONSTERS: only the player can cross it. */
+    public static final int BLOCKS_MONSTERS = 2;
+
     /** ML_TWOSIDED: there is floor on both sides, so it is not a solid wall. */
     public static final int TWO_SIDED = 4;
 

@@ -17,6 +17,7 @@ import java.util.List;
  * @param subSectors its convex pieces
  * @param things what was placed on it, as stored
  * @param bsp its tree
+ * @param blockMap its lines by blocks, for the collisions
  */
 public record Level(
         List<Vertex> vertexes,
@@ -26,7 +27,8 @@ public record Level(
         List<Seg> segs,
         List<SubSector> subSectors,
         List<MapThing> things,
-        Bsp bsp) {
+        Bsp bsp,
+        BlockMap blockMap) {
 
     public Level {
         vertexes = List.copyOf(vertexes);

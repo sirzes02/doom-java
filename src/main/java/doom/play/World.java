@@ -51,6 +51,14 @@ public final class World {
         return tic;
     }
 
+    /** The thing that the player moves. IllegalStateException if the map has no place for it. */
+    public MapObject player() {
+        return objects.stream()
+                .filter(object -> object.kind() == ObjectKind.PLAYER)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("the map has no place for the player"));
+    }
+
     public Level level() {
         return level;
     }

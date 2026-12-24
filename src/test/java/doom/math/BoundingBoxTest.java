@@ -56,4 +56,13 @@ class BoundingBoxTest {
         assertEquals(Integer.MAX_VALUE, box.left());
         assertEquals(Integer.MIN_VALUE, box.right());
     }
+
+    @Test
+    void canBeTheSquareOfAThing() {
+        BoundingBox box = BoundingBox.around(100, 50, 16);
+        assertEquals(84, box.left());
+        assertEquals(116, box.right());
+        assertEquals(34, box.bottom());
+        assertEquals(66, box.top());
+    }
 }

@@ -285,6 +285,9 @@ public final class TwoRooms {
                 .name("F_SKY1")
                 .shorts(secondLight, secondSpecial, 5);
 
+        // From (-8, -8), 2 columns and 1 row. Each list starts with a 0 and ends with a -1
+        Bytes blockMap =
+                new Bytes().shorts(-8, -8, 2, 1, 6, 10).shorts(0, 0, 1, -1).shorts(0, 2, -1);
         WadBuilder wad = new WadBuilder().lump("E1M1", "");
         add(wad, emptied, "THINGS", things);
         add(wad, emptied, "LINEDEFS", lines);
@@ -294,6 +297,8 @@ public final class TwoRooms {
         add(wad, emptied, "SSECTORS", subSectors);
         add(wad, emptied, "NODES", nodes);
         add(wad, emptied, "SECTORS", sectors);
+        add(wad, emptied, "REJECT", new Bytes());
+        add(wad, emptied, "BLOCKMAP", blockMap);
         return wad.build();
     }
 

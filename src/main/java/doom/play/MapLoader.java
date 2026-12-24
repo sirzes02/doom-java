@@ -15,10 +15,7 @@ import doom.wad.WadFile;
 import java.nio.ByteBuffer;
 import java.util.List;
 
-/**
- * Loads a map and joins its pieces (P_SetupLevel). The block map, the reject table and the things on the map come with
- * the simulation.
- */
+/** Loads a map and joins its pieces (P_SetupLevel). The reject table comes with the monsters. */
 public final class MapLoader {
 
     private MapLoader() {}
@@ -55,7 +52,8 @@ public final class MapLoader {
                 segs,
                 subSectors,
                 MapFormat.readThings(lump(wad, name, MapLump.THINGS)),
-                bsp);
+                bsp,
+                new BlockMap(lump(wad, name, MapLump.BLOCKMAP), lines));
     }
 
     private static ByteBuffer lump(WadFile wad, String name, MapLump lump) {

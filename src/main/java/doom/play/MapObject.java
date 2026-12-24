@@ -7,11 +7,13 @@ import doom.math.Fixed;
 import doom.math.Random;
 import doom.wad.MapThing;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * mobj_t: a thing that is in the level, such as a monster, a barrel or a weapon to take. For now it stays where it is
- * and goes through the states of its animation. Positions are in fixed point.
+ * mobj_t: a thing that is in the level, such as a monster, a barrel or a weapon to take. It goes through the states of
+ * its animation, and Movement moves it. Positions are in fixed point.
  */
 public final class MapObject {
 
@@ -28,11 +30,16 @@ public final class MapObject {
     private static final int DEATHMATCH_START = 11;
 
     private final ObjectKind kind;
-    private final int x;
-    private final int y;
-    private final int z;
-    private final int angle;
-    private final Sector sector;
+    /** It starts with those of its kind. */
+    private final Set<ObjectFlag> flags;
+
+    private int x;
+    private int y;
+    private int z;
+    private int angle;
+    private Sector sector;
+    private int floorZ;
+    private int ceilingZ;
 
     private StateId stateId;
 
@@ -49,6 +56,10 @@ public final class MapObject {
         this.z = z;
         this.angle = angle;
         this.sector = sector;
+        this.floorZ = sector.floorHeight();
+        this.ceilingZ = sector.ceilingHeight();
+        this.flags = EnumSet.noneOf(ObjectFlag.class);
+        this.flags.addAll(Info.of(kind).flags());
         this.stateId = Info.of(kind).spawnState();
         this.tics = state().tics();
     }
@@ -159,6 +170,15 @@ public final class MapObject {
         return true;
     }
 
+    /** Puts it in a place that has already been checked: the end of P_TryMove. */
+    void moveTo(int newX, int newY, Spot spot) {
+        x = newX;
+        y = newY;
+        sector = spot.sector();
+        floorZ = spot.floor();
+        ceilingZ = spot.ceiling();
+    }
+
     private State state() {
         return Info.state(stateId);
     }
@@ -180,9 +200,44 @@ public final class MapObject {
         return z;
     }
 
+    public void setZ(int z) {
+        this.z = z;
+    }
+
+    /** The highest floor it touches. With a foot on a step, it is not the one of its sector. */
+    public int floorZ() {
+        return floorZ;
+    }
+
+    /** The lowest ceiling over it. */
+    public int ceilingZ() {
+        return ceilingZ;
+    }
+
     /** Where it looks. */
     public int angle() {
         return angle;
+    }
+
+    public void setAngle(int angle) {
+        this.angle = angle;
+    }
+
+    /** Half its width: for the walls a thing is a square that does not turn. */
+    public int radius() {
+        return Info.of(kind).radius();
+    }
+
+    public int height() {
+        return Info.of(kind).height();
+    }
+
+    public boolean has(ObjectFlag flag) {
+        return flags.contains(flag);
+    }
+
+    public void add(ObjectFlag flag) {
+        flags.add(flag);
     }
 
     public Sector sector() {

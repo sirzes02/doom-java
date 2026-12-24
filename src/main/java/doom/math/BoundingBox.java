@@ -21,6 +21,16 @@ public final class BoundingBox {
         clear();
     }
 
+    /** The square of a thing with its center at a point: the first lines of P_CheckPosition. */
+    public static BoundingBox around(int x, int y, int radius) {
+        BoundingBox box = new BoundingBox();
+        box.left = x - radius;
+        box.right = x + radius;
+        box.bottom = y - radius;
+        box.top = y + radius;
+        return box;
+    }
+
     /** Empties the box, with its sides swapped, so the next points move them (M_ClearBox). */
     public void clear() {
         top = Integer.MIN_VALUE;

@@ -86,7 +86,7 @@ class MapLoaderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VERTEXES", "SECTORS", "SIDEDEFS", "LINEDEFS", "SEGS"})
+    @ValueSource(strings = {"VERTEXES", "SECTORS", "SIDEDEFS", "LINEDEFS", "SEGS", "BLOCKMAP"})
     void rejectsAMapThatUsesPiecesItDoesNotHave(String emptied) {
         WadFile wad = new WadFile(TwoRooms.wad(emptied));
         assertThrows(IllegalArgumentException.class, () -> MapLoader.load(wad, "E1M1"));
