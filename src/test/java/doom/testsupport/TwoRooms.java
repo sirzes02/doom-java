@@ -113,7 +113,7 @@ public final class TwoRooms {
                         TextureWad.plainFlat(70),
                         "NUKAGE1",
                         TextureWad.plainFlat(80)),
-                Map.of("BAR1A0", barrel()));
+                Map.of("BAR1A0", barrel(), "PLAYA0", barrel()));
     }
 
     /** A sprite of 16x32 of color 100, with the thing in the middle of its bottom edge. */

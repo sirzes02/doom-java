@@ -11,6 +11,7 @@ import doom.app.ScreenPpm;
 import doom.app.TicCounter;
 import doom.app.Version;
 import doom.math.Fixed;
+import doom.math.Random;
 import doom.platform.SystemClock;
 import doom.platform.Window;
 import doom.play.Level;
@@ -100,7 +101,8 @@ public final class Main {
     private static void run(WadFile wad, Palette palette) {
         Screen title = drawPatch(wad, "TITLEPIC");
         Level level = MapLoader.load(wad, "E1M1");
-        List<MapObject> objects = MapObject.spawnAll(level);
+        Random random = new Random(); // P_Random: the numbers of the simulation
+        List<MapObject> objects = MapObject.spawnAll(level, random);
         Graphics graphics = Graphics.read(wad);
         MapThing start = playerStart(level);
         FreeWalk walk = new FreeWalk(Fixed.fromInt(start.x()), Fixed.fromInt(start.y()), MapObject.angleOf(start));
@@ -139,6 +141,7 @@ public final class Main {
             for (int i = 0; i < ticsToRun; i++) {
                 if (!onTitle) {
                     walk.update(keyboard);
+                    MapObject.updateAll(objects);
                 }
             }
 

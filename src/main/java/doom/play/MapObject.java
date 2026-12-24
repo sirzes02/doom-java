@@ -1,28 +1,19 @@
-// Ported from linuxdoom-1.10/p_mobj.h (mobj_t) and p_mobj.c (P_SpawnMapThing, P_SpawnMobj)
+// Ported from linuxdoom-1.10/p_mobj.h (mobj_t) and p_mobj.c
 // Copyright (C) 1993-1996 by id Software, Inc. Licensed under the GNU GPL v2 (see LICENSE).
 package doom.play;
 
 import doom.math.Angle;
 import doom.math.Fixed;
+import doom.math.Random;
 import doom.wad.MapThing;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * mobj_t: a thing that is in the level, such as a monster, a barrel or a weapon to take. For now, only what is needed
- * to see it; the rest comes with the simulation, in phase 6.
- *
- * @param kind what it is
- * @param x where it is, in fixed point
- * @param y where it is, in fixed point
- * @param z the height of its feet, in fixed point
- * @param angle where it looks
- * @param sprite the 4 letters of its sprite
- * @param frame 0 for A
- * @param bright seen with all the light, like a lamp (FF_FULLBRIGHT)
- * @param sector where it is
+ * mobj_t: a thing that is in the level, such as a monster, a barrel or a weapon to take. For now it stays where it is
+ * and goes through the states of its animation. Positions are in fixed point.
  */
-public record MapObject(
-        ObjectKind kind, int x, int y, int z, int angle, String sprite, int frame, boolean bright, Sector sector) {
+public final class MapObject {
 
     /** The bit of the medium skill in the options: 1 << (sk_medium - 1). */
     private static final int MEDIUM_SKILL = 2;
@@ -36,36 +27,68 @@ public record MapObject(
     /** A place where players start in a deathmatch. */
     private static final int DEATHMATCH_START = 11;
 
+    private final ObjectKind kind;
+    private final int x;
+    private final int y;
+    private final int z;
+    private final int angle;
+    private final Sector sector;
+
+    private StateId stateId;
+
+    /** How long it will still be in its state, or State.FOREVER. */
+    private int tics;
+
+    /**
+     * A thing in the first state of its kind. Without its action, as in P_SpawnMobj: the level may not be ready yet.
+     */
+    public MapObject(ObjectKind kind, int x, int y, int z, int angle, Sector sector) {
+        this.kind = kind;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.angle = angle;
+        this.sector = sector;
+        this.stateId = Info.of(kind).spawnState();
+        this.tics = state().tics();
+    }
+
     /** The direction a thing looks in. There are only 8: the degrees in between are lost. */
     public static int angleOf(MapThing thing) {
         return Angle.ANG45 * (thing.angle() / 45);
     }
 
     /**
-     * P_SpawnMapThing for all the things of a level, with one player and the medium skill. The players come later: the
-     * places where they start are not things.
+     * P_SpawnMapThing for all the things of a level, with one player and the medium skill. The list can change: things
+     * disappear from it.
      */
-    public static List<MapObject> spawnAll(Level level) {
-        return level.things().stream()
-                .filter(MapObject::isInGame)
-                .map(thing -> spawn(level, thing))
-                .toList();
+    public static List<MapObject> spawnAll(Level level, Random random) {
+        List<MapObject> objects = new ArrayList<>();
+
+        for (MapThing thing : level.things()) {
+            if (isInGame(thing)) {
+                objects.add(spawn(level, thing, random));
+            }
+        }
+
+        return objects;
     }
 
     private static boolean isInGame(MapThing thing) {
-        return thing.type() > LAST_PLAYER_START
-                && thing.type() != DEATHMATCH_START
+        // The first player is always there. The others are not playing
+        if (thing.type() <= LAST_PLAYER_START) {
+            return thing.type() == MapThing.PLAYER1_START;
+        }
+
+        return thing.type() != DEATHMATCH_START
                 && (thing.options() & ONLY_MULTIPLAYER) == 0
                 && (thing.options() & MEDIUM_SKILL) != 0;
     }
 
-    /** The rest of P_SpawnMapThing, and P_SpawnMobj. */
-    private static MapObject spawn(Level level, MapThing thing) {
-        ObjectKind kind = Info.kindOf(thing.type())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "unknown thing " + thing.type() + " at (" + thing.x() + ", " + thing.y() + ")"));
+    /** The rest of P_SpawnMapThing, P_SpawnPlayer and P_SpawnMobj. */
+    private static MapObject spawn(Level level, MapThing thing, Random random) {
+        ObjectKind kind = kindOf(thing);
         ObjectInfo info = Info.of(kind);
-        State state = Info.state(info.spawnState());
         int x = Fixed.fromInt(thing.x());
         int y = Fixed.fromInt(thing.y());
         Sector sector = level.sectorAt(x, y);
@@ -73,7 +96,119 @@ public record MapObject(
         int z = info.flags().contains(ObjectFlag.SPAWNCEILING)
                 ? sector.ceilingHeight() - info.height()
                 : sector.floorHeight();
+        MapObject object = new MapObject(kind, x, y, z, angleOf(thing), sector);
 
-        return new MapObject(kind, x, y, z, angleOf(thing), state.sprite(), state.frame(), state.bright(), sector);
+        // lastlook: the player a monster looks for first. There is only one, but the number has to be taken: without
+        // it, all the ones after it would be others
+        random.next();
+
+        // Each one starts at another moment of its state, so that they do not all move at once
+        if (object.tics > 0) {
+            object.tics = 1 + random.next() % object.tics;
+        }
+
+        return object;
+    }
+
+    private static ObjectKind kindOf(MapThing thing) {
+        // The player has no number in mobjinfo
+        if (thing.type() == MapThing.PLAYER1_START) {
+            return ObjectKind.PLAYER;
+        }
+
+        return Info.kindOf(thing.type())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "unknown thing " + thing.type() + " at (" + thing.x() + ", " + thing.y() + ")"));
+    }
+
+    /** One tic for all the things: those that have ended disappear from the list. */
+    public static void updateAll(List<MapObject> objects) {
+        objects.removeIf(object -> !object.update());
+    }
+
+    /** One tic (P_MobjThinker, its last part). False if it has to disappear. */
+    public boolean update() {
+        if (tics == State.FOREVER) {
+            return true;
+        }
+
+        tics--;
+
+        return tics != 0 || setState(state().next());
+    }
+
+    /**
+     * P_SetMobjState: goes into a state, and on to the next ones while they last 0 tics. False if it has to disappear,
+     * which is what StateId.NULL means.
+     */
+    public boolean setState(StateId id) {
+        StateId next = id;
+
+        do {
+            stateId = next;
+
+            if (next == StateId.NULL) {
+                return false;
+            }
+
+            tics = state().tics();
+            // Here the original calls the action of the state. They come with the monsters and the weapons
+            next = state().next();
+        } while (tics == 0);
+
+        return true;
+    }
+
+    private State state() {
+        return Info.state(stateId);
+    }
+
+    public ObjectKind kind() {
+        return kind;
+    }
+
+    public int x() {
+        return x;
+    }
+
+    public int y() {
+        return y;
+    }
+
+    /** The height of its feet. */
+    public int z() {
+        return z;
+    }
+
+    /** Where it looks. */
+    public int angle() {
+        return angle;
+    }
+
+    public Sector sector() {
+        return sector;
+    }
+
+    public StateId stateId() {
+        return stateId;
+    }
+
+    public int tics() {
+        return tics;
+    }
+
+    /** The 4 letters of the sprite that is seen now. */
+    public String sprite() {
+        return state().sprite();
+    }
+
+    /** 0 for A. */
+    public int frame() {
+        return state().frame();
+    }
+
+    /** Seen with all the light, like a lamp. */
+    public boolean bright() {
+        return state().bright();
     }
 }

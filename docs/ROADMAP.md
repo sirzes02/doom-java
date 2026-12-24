@@ -60,7 +60,7 @@ At the end: the game can be played.
 - [x] `info` → `doom.play.Info`, with `State`, `ObjectInfo` and `ObjectFlag`: states and kinds of things, copied by `scripts/generate-info.sh`
 - [ ] `d_think.h`, `p_tick` → `doom.play.Thinker`
 - [ ] `d_ticcmd.h`, `d_player.h`, `d_items` → `doom.play.Player`
-- [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`: what is needed to see the things of a level (P_SpawnMapThing with the things of E1M1) is done
+- [ ] `p_local.h`, `p_mobj` → `doom.play.MapObject`: P_SpawnMapThing, P_SetMobjState and the states of P_MobjThinker are done; moving comes later
 - [ ] `p_maputl`, `p_map`, `p_sight` → `doom.play`: movement, collisions and line of sight
 - [ ] `p_user`, `p_pspr` → `doom.play`: the player and the weapons
 - [ ] `p_inter`, `p_enemy` → `doom.play`: damage, items and monsters

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import doom.math.Angle;
 import doom.math.Fixed;
+import doom.math.Random;
 import doom.play.Level;
 import doom.play.MapLoader;
 import doom.play.MapObject;
@@ -32,7 +33,7 @@ class WallsTest {
         view.setCamera(new Camera(Fixed.fromInt(x), Fixed.fromInt(32), Fixed.fromInt(eyes), angle));
         Screen screen = new Screen();
         Level level = MapLoader.load(new WadFile(rooms.build()), "E1M1");
-        new Walls(view, TwoRooms.graphics(), screen).draw(level, MapObject.spawnAll(level));
+        new Walls(view, TwoRooms.graphics(), screen).draw(level, MapObject.spawnAll(level, new Random()));
         return screen;
     }
 
